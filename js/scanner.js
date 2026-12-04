@@ -37,9 +37,15 @@ export function cameraErrorMessage(err) {
   return 'The camera couldn\'t start. Try again, or enter your code instead.';
 }
 
+const sessions = new Set();
+/** Switch every camera this module opened off (sheet closed, app hidden, signed out…). */
+export function stopAllScanners() { for (const s of [...sessions]) s.stop(); }
+addEventListener('pagehide', stopAllScanners);
+
 /**
  * Start scanning into a <video> element. Calls onResult(text) for each decoded QR (until stopped).
- * Returns { stop() }.
+ * Returns { stop() }. The camera also switches itself off if the <video> leaves the page, so a
+ * scanner can never keep running behind a closed screen.
  */
 export async function startScanner(video, onResult) {
   let stream;
@@ -49,20 +55,32 @@ export async function startScanner(video, onResult) {
     if (e?.name === 'OverconstrainedError') stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     else throw e;
   }
+  let running = true, busy = false, timer = 0;
+  const session = {
+    stop() {
+      if (!running) return;
+      running = false; clearTimeout(timer); sessions.delete(session);
+      stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+      try { video.pause(); } catch {}
+      video.srcObject = null;
+    },
+  };
+  sessions.add(session);
+  if (!video.isConnected) { session.stop(); return session; }   // the screen closed while the camera was starting
   video.setAttribute('playsinline', ''); video.setAttribute('muted', ''); video.muted = true; video.playsInline = true;
   video.srcObject = stream;
   await video.play().catch(() => {});
   const detect = await makeDetector();
-  let running = true, busy = false;
   const tick = async () => {
     if (!running) return;
+    if (!video.isConnected) return session.stop();
     if (!busy && video.readyState >= 2) {
       busy = true;
       try { const text = await detect(video); if (text && running) onResult(text); } catch {}
       busy = false;
     }
-    setTimeout(tick, 120);
+    timer = setTimeout(tick, 120);
   };
   tick();
-  return { stop() { running = false; stream.getTracks().forEach(t => t.stop()); video.srcObject = null; } };
+  return session;
 }

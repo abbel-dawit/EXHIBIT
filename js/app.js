@@ -1,4 +1,5 @@
 // EXHIBIT: collector app
+import { resetDone } from './reset.js';   // must stay first: a fresh start clears storage before other modules read it
 import { db, requestPersistence } from './db.js';
 import { loadGallery, listCollection, unlock, openArtwork, isOffline, mirroredCredentials, nfcPreview, closeArtwork, syncEntry, overlaysOf } from './gallery.js';
 import { buildBackup, saveBackupToDevice, shareBackup, lastBackup, readBackupFile, restoreBackup } from './backup.js';
@@ -53,6 +54,8 @@ function svgIcon(name) {
 function toast(t, ms = 2800) { const el = $('#toast'); el.innerHTML = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
 const edLabel = e => e.editions ? `Edition ${e.edition} of ${e.editions}` : `Edition ${e.edition}`;
 const edShort = e => e.editions ? `${e.edition}/${e.editions}` : `#${e.edition}`;
+/** Edition number as a round badge: the number in the middle, the full label for screen readers. */
+const edBadge = (e, cls = '') => `<span class="ed-num ${cls}" title="${esc(edLabel(e))}" aria-label="${esc(edLabel(e))}">${esc(e.edition)}</span>`;
 
 function embers(canvas, { density = 9000, max = 90 } = {}) {
   const g = canvas.getContext('2d');
@@ -213,7 +216,7 @@ async function thumbURL(e) {
 function cardHTML(e, url) {
   const m = e.meta || {};
   return `<button class="card" data-entry="${esc(e.key)}">
-    <div class="card-img"><span class="card-badge">Live</span><span class="card-edition">${esc(edShort(e))}</span><img src="${esc(url)}" alt="" loading="lazy" decoding="async"></div>
+    <div class="card-img"><span class="card-badge">Live</span>${edBadge(e, 'card-edition')}<img src="${esc(url)}" alt="" loading="lazy" decoding="async"></div>
     ${heartHTML(`c:${e.key}`, esc)}
     <div class="card-body"><div class="card-title">${esc(m.title)}</div><div class="card-meta">by ${esc(m.author || e.artist?.name || 'the artist')}${m.year ? ' · ' + esc(m.year) : ''}</div>
       <div class="card-badges">${e.verified ? '<span class="mini-badge ok">✓ Signed</span>' : ''}${m.nft?.contract ? '<span class="mini-badge nft">NFT</span>' : ''}</div></div>
@@ -260,14 +263,14 @@ async function renderHero() {
   const frame = $('#hero-frame'), latest = state.collection[0];
   if (!latest) {
     heroKey = null; state.heroPreview?.dispose(); state.heroPreview = null; frame.classList.remove('live');
-    $('#hero-caption').innerHTML = `<span>Golden Hour</span><span class="muted">Unlock with your poster's QR</span>`;
-    $('#hero-eyebrow').textContent = state.gallery?.artist?.name ? `Private collection · ${state.gallery.artist.name}` : 'Private collection';
-    if (!renderHero.embers && !reducedMotion) renderHero.embers = embers($('#hero-embers'), { density: 6000, max: 40 });
+    $('#hero-caption').innerHTML = `<span>Mountain Pass</span><span class="muted">Landscape Archive</span>`;
+    $('#hero-img').src = 'market/thumbs/mountain-pass.jpg'; frame.dataset.action = 'market'; delete frame.dataset.entry;
+    $('#hero-eyebrow').textContent = 'Private collection';
     return;
   }
   $('#hero-eyebrow').textContent = 'Your latest unlock';
   $('#hero-caption').innerHTML = `<span>${esc(latest.meta.title)}</span><span class="muted">${esc(edLabel(latest))}</span>`;
-  frame.dataset.entry = latest.key;
+  frame.dataset.entry = latest.key; delete frame.dataset.action;
   if (heroKey === latest.key || !hasWebGL) return;
   heroKey = latest.key;
   try {
@@ -313,10 +316,16 @@ function initJourney() {
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .25 });
   steps.forEach(st => io.observe(st));
   const list = $('.journey-list');
+  const flow = document.createElement('li'); flow.className = 'flow'; flow.setAttribute('aria-hidden', 'true'); list.appendChild(flow);
   const onScroll = () => {
     const r = list.getBoundingClientRect(), vh = innerHeight;
     const p = Math.min(1, Math.max(0, (vh * .75 - r.top) / (r.height || 1)));
     list.style.setProperty('--fill', p.toFixed(3));
+    // the light flowing along the line only travels as far as the line is filled
+    const across = matchMedia('(min-width: 760px)').matches;
+    const len = (across ? r.width * .8 : r.height - 80) * p;
+    list.style.setProperty('--len', `${Math.round(len)}px`);
+    flow.style.visibility = len > 90 ? 'visible' : 'hidden';
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 }
@@ -362,6 +371,7 @@ function closeSheet(fromPop = false) {
   const wrap = $('#sheet'); if (wrap.hidden) return;
   if (!fromPop) popLayer('sheet');
   try { sheetCleanup?.(); } catch {} sheetCleanup = null;
+  scannerMod?.then(m => m.stopAllScanners()).catch(() => {});   // never leave the camera on behind a closed sheet
   $('.sheet', wrap).classList.add('closing');
   setTimeout(() => { wrap.hidden = true; wrap.classList.remove('full'); $('#sheet-body').innerHTML = ''; if (!coverOpen()) document.body.classList.remove('locked'); if (state.view === 'home' && !state.room) state.heroPreview?.resume(); if ($('#ar-view').hidden) state.room?.resume(); }, 260);
 }
@@ -421,7 +431,7 @@ async function openDetail(e) {
         <div class="links">${explorer ? `<a class="btn btn-small btn-ghost" href="${esc(explorer)}" target="_blank" rel="noopener">View on explorer ↗</a>` : ''}${market ? `<a class="btn btn-small btn-ghost" href="${esc(market)}" target="_blank" rel="noopener">View on marketplace ↗</a>` : ''}</div>
       </div>` : ''}
       <p class="tip" id="offline-line">Checking offline copy…</p>`,
-    bar: { label: 'In your collection', value: esc(edShort(e)), action: `<button class="btn btn-gold btn-lg" data-d="ar">${svgIcon('ar')}Start AR</button>` },
+    bar: { label: 'In your collection', value: edBadge(e, 'ed-num-lg'), action: `<button class="btn btn-gold btn-lg" data-d="ar">${svgIcon('ar')}Start AR</button>` },
   });
   openSheet(html, body => {
     mountStory(body);
@@ -463,25 +473,67 @@ function openUnlock(tab = 'scan') {
       <button class="tab" role="tab" data-tab="restore">${svgIcon('file')}Restore</button>
     </div>
     <div id="tab-body"></div>`;
+  const canNfc = 'NDEFReader' in window;
+  const TPL = {
+    scan: () => `<div class="scanbox"><video muted playsinline></video><div class="reticle"></div><div class="scanmsg" id="scanmsg">Point at the QR code on your poster card</div></div>
+          <p class="help">Tip: you can also scan the QR with your phone's camera app.</p>`,
+    code: () => `<form class="stack" id="codeform" autocomplete="off">
+            <input class="code-input" id="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" maxlength="29" aria-label="Unlock code">
+            <button class="btn btn-gold btn-lg btn-block" type="submit">${svgIcon('unlock')}Unlock</button>
+            <p class="err" id="code-err"></p>
+            <p class="help">The code is printed under the QR code on your poster card. Letters and numbers only. Dashes are optional.</p>
+          </form>`,
+    nfc: () => `<div class="nfc-box">
+            <div class="nfc-ring${canNfc ? ' live' : ''}">${svgIcon('nfc')}</div>
+            <h3>${canNfc ? 'Hold your phone near the artwork\'s NFC tag' : (isIOS ? 'Just tap the tag with your iPhone' : 'NFC scanning isn\'t available here')}</h3>
+            <p class="help" id="nfc-msg">${canNfc ? 'Touch the back of your phone to the tag on or beside the artwork.' : isIOS ? 'Hold the top of your iPhone near the tag. A notification appears. Tap it to open the preview. No need to keep this screen open.' : 'Use Chrome on an Android phone with NFC turned on, or an iPhone (just tap the tag).'}</p>
+          </div>
+          <p class="help nfc-note"><b>NFC shows a temporary preview.</b> It isn't saved: tap the tag again to see the artwork again. To keep a poster in your collection for good, scan the private <b>QR code</b> that came with it.</p>`,
+    restore: () => `<div class="stack">
+            <p class="help" style="margin:0">Restore posters from an EXHIBIT backup file you saved or shared earlier.</p>
+            <label class="btn btn-gold btn-lg btn-block" style="position:relative;overflow:hidden">${svgIcon('file')}Choose backup file<input type="file" id="bfile" accept=".ghbackup,application/json,.json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
+            <div class="field" id="pw-field" hidden><label for="bpw">Backup password</label><input type="password" id="bpw" autocomplete="current-password"><button class="btn btn-ghost btn-block" id="bpw-go" style="margin-top:10px">Restore</button></div>
+            <div class="progress" id="rprog" hidden><i></i></div>
+            <p class="err" id="rerr"></p>
+          </div>`,
+  };
   openSheet(html, body => {
-    let scanner = null;
+    let scanner = null, scanGen = 0;
     const tb = $('#tab-body', body);
     let nfcAbort = null;
-    const stopScan = () => { try { scanner?.stop(); } catch {} scanner = null; nfcAbort?.abort(); nfcAbort = null; };
+    // every tab gets the height of the tallest one, so the sheet doesn't jump when switching tabs
+    const sizeTabs = () => {
+      const probe = document.createElement('div');
+      probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${tb.clientWidth}px`;
+      tb.parentNode.appendChild(probe);
+      let max = 0;
+      for (const k of Object.keys(TPL)) { probe.innerHTML = TPL[k](); max = Math.max(max, probe.scrollHeight); }
+      probe.remove();
+      if (max) tb.style.minHeight = `${Math.ceil(max)}px`;
+    };
+    sizeTabs();
+    const onResize = () => sizeTabs();
+    addEventListener('resize', onResize);
+    // camera: scanGen invalidates a scanner that's still starting (permission prompt open) when the tab
+    // or the sheet closes, so a late-starting camera is switched straight off instead of left running
+    const stopScan = () => { scanGen++; try { scanner?.stop(); } catch {} scanner = null; nfcAbort?.abort(); nfcAbort = null; };
+    const onHidden = () => { if (document.visibilityState === 'hidden' && scanner) { stopScan(); tb.dataset.resume = '1'; } else if (document.visibilityState === 'visible' && tb.dataset.resume) { delete tb.dataset.resume; if ($('.tab[aria-selected=true]', body)?.dataset.tab === 'scan') show('scan'); } };
+    document.addEventListener('visibilitychange', onHidden);
     async function show(t) {
       stopScan();
       $$('.tab', body).forEach(x => x.setAttribute('aria-selected', x.dataset.tab === t));
+      tb.dataset.tab = t;
       if (t === 'scan') {
-        tb.innerHTML = `<div class="scanbox"><video muted playsinline></video><div class="reticle"></div><div class="scanmsg" id="scanmsg">Point at the QR code on your poster card</div></div>
-          <p class="help">Tip: you can also scan the QR with your phone's camera app.</p>`;
+        tb.innerHTML = TPL.scan();
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { tb.innerHTML = `<p class="err">The camera needs a secure (https) connection. Enter your code instead.</p>`; return; }
         let tries = 0;
         const start = async () => {
           try {
+            const gen = scanGen;
             const { startScanner } = await loadScanner();
-            const v = $('video', tb); if (!v) return;
+            const v = $('video', tb); if (!v || gen !== scanGen) return;
             let handled = false;
-            scanner = await startScanner(v, text => {
+            const s = await startScanner(v, text => {
               if (handled) return;
               if (acct.secretFrom(text) || acct.codeFrom(text)) { handled = true; stopScan(); closeSheet(); setTimeout(() => handleAccountLink(text), 260); return; }
               if (/[#&?]n=/.test(text)) { handled = true; stopScan(); closeSheet(); setTimeout(() => runPreview(text), 260); return; }
@@ -489,7 +541,10 @@ function openUnlock(tab = 'scan') {
               if (!p) { const m = $('#scanmsg', tb); if (m) m.textContent = 'That QR isn\'t an EXHIBIT code'; return; }
               handled = true; try { navigator.vibrate?.(20); } catch {} stopScan(); closeSheet(); setTimeout(() => runUnlock(text), 260);
             });
+            if (gen !== scanGen || !v.isConnected) { s.stop(); return; }   // closed while the camera was starting
+            scanner = s;
           } catch (err) {
+            if (gen !== scanGen) return;
             console.warn('scanner', err);
             const { cameraErrorMessage } = await loadScanner().catch(() => ({ cameraErrorMessage: () => 'The camera couldn\'t start.' }));
             tb.innerHTML = `<div class="scan-error"><p class="err" style="margin:0">${esc(cameraErrorMessage(err))}</p>
@@ -500,12 +555,7 @@ function openUnlock(tab = 'scan') {
         start();
       }
       if (t === 'code') {
-        tb.innerHTML = `<form class="stack" id="codeform" autocomplete="off">
-            <input class="code-input" id="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" maxlength="29" aria-label="Unlock code">
-            <button class="btn btn-gold btn-lg btn-block" type="submit">${svgIcon('unlock')}Unlock</button>
-            <p class="err" id="code-err"></p>
-            <p class="help">The code is printed under the QR code on your poster card. Letters and numbers only. Dashes are optional.</p>
-          </form>`;
+        tb.innerHTML = TPL.code();
         const inp = $('#code', tb);
         const PH = inp.getAttribute('placeholder');
         inp.addEventListener('focus', () => { inp.setAttribute('placeholder', ''); });
@@ -521,14 +571,8 @@ function openUnlock(tab = 'scan') {
         setTimeout(() => inp.focus(), 300);
       }
       if (t === 'nfc') {
-        const can = 'NDEFReader' in window;
-        tb.innerHTML = `<div class="nfc-box">
-            <div class="nfc-ring${can ? ' live' : ''}">${svgIcon('nfc')}</div>
-            <h3>${can ? 'Hold your phone near the artwork\'s NFC tag' : (isIOS ? 'Just tap the tag with your iPhone' : 'NFC scanning isn\'t available here')}</h3>
-            <p class="help" id="nfc-msg">${can ? 'Touch the back of your phone to the tag on or beside the artwork.' : isIOS ? 'Hold the top of your iPhone near the tag. A notification appears. Tap it to open the preview. No need to keep this screen open.' : 'Use Chrome on an Android phone with NFC turned on, or an iPhone (just tap the tag).'}</p>
-          </div>
-          <p class="help nfc-note"><b>NFC shows a temporary preview.</b> It isn't saved: tap the tag again to see the artwork again. To keep a poster in your collection for good, scan the private <b>QR code</b> that came with it.</p>`;
-        if (can) {
+        tb.innerHTML = TPL.nfc();
+        if (canNfc) {
           try {
             nfcAbort = new AbortController();
             const reader = new NDEFReader();
@@ -551,13 +595,7 @@ function openUnlock(tab = 'scan') {
         }
       }
       if (t === 'restore') {
-        tb.innerHTML = `<div class="stack">
-            <p class="help" style="margin:0">Restore posters from an EXHIBIT backup file you saved or shared earlier.</p>
-            <label class="btn btn-gold btn-lg btn-block" style="position:relative;overflow:hidden">${svgIcon('file')}Choose backup file<input type="file" id="bfile" accept=".ghbackup,application/json,.json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
-            <div class="field" id="pw-field" hidden><label for="bpw">Backup password</label><input type="password" id="bpw" autocomplete="current-password"><button class="btn btn-ghost btn-block" id="bpw-go" style="margin-top:10px">Restore</button></div>
-            <div class="progress" id="rprog" hidden><i></i></div>
-            <p class="err" id="rerr"></p>
-          </div>`;
+        tb.innerHTML = TPL.restore();
         let json = null;
         const go = async (pw) => {
           $('#rerr', tb).textContent = ''; $('#rprog', tb).hidden = false;
@@ -583,7 +621,7 @@ function openUnlock(tab = 'scan') {
     }
     body.addEventListener('click', ev => { const t = ev.target.closest('[data-tab]'); if (t) show(t.dataset.tab); });
     show(tab);
-    return stopScan;
+    return () => { stopScan(); removeEventListener('resize', onResize); document.removeEventListener('visibilitychange', onHidden); };
   });
 }
 
@@ -1168,6 +1206,7 @@ function paintAvatar() {
 }
 let pendingUnlock = null, pendingNfc = null, pendingJoin = null;
 (async function boot() {
+  await resetDone;
   pendingJoin = takeJoinFromURL();
   pendingNfc = takeNfcFromURL();
   pendingUnlock = takeUnlockFromURL();

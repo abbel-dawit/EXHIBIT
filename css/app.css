@@ -470,7 +470,7 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 0 calc(var(--pad) + var(
 @keyframes qrScan { 0%, 100% { top: 22%; } 50% { top: 74%; } }
 .jv-qr .tick { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; color: var(--ok); background: rgba(13,6,4,.75); opacity: 0; animation: qrTick 4.8s ease-in-out infinite; }
 @keyframes qrTick { 0%, 55% { opacity: 0; transform: scale(.6); } 62%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.mini-poster { width: 40px; aspect-ratio: 1179/820; border-radius: 3px; background: url(../brand/hero.jpg) center/cover; filter: brightness(.9); position: relative; }
+.mini-poster { width: 40px; aspect-ratio: 1179/820; border-radius: 3px; background: url(../market/thumbs/mountain-pass.jpg) center/cover; filter: brightness(.9); position: relative; }
 .jv-frame .screen i { position: absolute; width: 9px; height: 9px; border: 2px solid var(--gold); animation: corner 2.2s ease-in-out infinite; }
 .jv-frame .screen i:nth-of-type(1) { top: 30%; left: 4px; border-right: 0; border-bottom: 0; }
 .jv-frame .screen i:nth-of-type(2) { top: 30%; right: 4px; border-left: 0; border-bottom: 0; }
@@ -1501,3 +1501,72 @@ body.auth-open .sheet-wrap { z-index: 98; }
   .g3d-seg button svg { width: 18px; height: 18px; }
   .g3d-title b { font-size: 17px; }
 }
+
+/* ==========================================================================================
+   v2.4 polish
+   ========================================================================================== */
+/* Featured: the picture sits inside the card with a small margin, its corners following the card's */
+.featured .hero-frame { --fpad: 12px; --frad: 18px; }
+.featured .hero-frame > img, .featured .hero-frame > canvas, .featured .hero-frame #hero-img { inset: var(--fpad) !important; width: calc(100% - 2 * var(--fpad)) !important; height: calc(100% - 2 * var(--fpad)) !important; border-radius: var(--frad); }
+.featured .hero-frame::after { inset: var(--fpad); border-radius: var(--frad); }
+.featured .hero-caption { left: var(--fpad); right: var(--fpad); bottom: var(--fpad); border-radius: 0 0 var(--frad) var(--frad); padding: 40px 16px 14px; }
+.featured .hero-lock { top: calc(var(--fpad) + 12px); }
+@media (min-width: 760px) { .featured .hero-frame { --fpad: 16px; --frad: 16px; } }
+
+/* Numbers (# edition, step number): a round button with the number in the middle */
+.ed-num, .jnum { display: inline-grid; place-items: center; flex: none; border-radius: 50%; font: 800 14px/1 var(--sans); letter-spacing: 0; font-variant-numeric: tabular-nums;
+  background: var(--mustard); color: var(--mustard-ink); box-shadow: 0 6px 14px -6px rgba(185, 125, 4, .6), inset 0 0 0 2px rgba(255, 255, 255, .35); }
+.ed-num { min-width: 30px; height: 30px; padding: 0 6px; }
+#app .card-edition.ed-num { padding: 0 6px; border-radius: 999px; min-width: 30px; height: 30px; font-size: 13px; }
+.ed-num-lg { min-width: 40px; height: 40px; font-size: 17px; }
+.jnum { width: 36px; height: 36px; font-size: 16px; margin-bottom: 8px; }
+@media (min-width: 760px) { .jtext .jnum { margin-inline: auto; } }
+
+/* Four steps: a thick, glowing progress line with a faint track and light flowing along it */
+.journey-list::after { content: ""; position: absolute; left: 50px; top: 40px; bottom: 40px; width: 8px; border-radius: 99px; background: rgb(var(--accent) / .12); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .12); z-index: 0; }
+.journey-list::before { left: 50px; width: 8px; border-radius: 99px; z-index: 0;
+  background: linear-gradient(180deg, #ffe39a, var(--mustard) 30%, #ff9d3d 65%, #ff6a3d) , var(--mustard);
+  box-shadow: 0 0 18px 2px rgb(var(--accent) / .55), 0 0 42px 6px rgba(255, 150, 60, .28); }
+.journey-list > .jstep { z-index: 1; }
+.journey-list .jvis::before { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 120, .9), rgba(255, 170, 60, 0) 70%); opacity: 0; transition: opacity .6s; pointer-events: none; }
+.journey-list .jstep.in .jvis::before { opacity: 1; animation: stepGlow 2.4s ease-in-out infinite; }
+@keyframes stepGlow { 50% { transform: scale(2.4); opacity: .35; } }
+.journey-list .flow { position: absolute; left: 50px; width: 8px; height: 60px; border-radius: 99px; top: 40px; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)); mix-blend-mode: overlay; filter: blur(1px); animation: flowDown 2.6s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes flowDown { from { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateY(calc(var(--len, 400px) - 60px)); opacity: 0; } }
+@media (min-width: 760px) {
+  .journey-list::after { left: 10%; right: 10%; top: 67px; bottom: auto; width: auto; height: 8px; }
+  .journey-list::before { left: 10%; right: 10%; top: 67px; width: auto; height: 8px; background: linear-gradient(90deg, #ffe39a, var(--mustard) 30%, #ff9d3d 65%, #ff6a3d); }
+  .journey-list .flow { left: 10%; top: 67px; width: 90px; height: 8px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95), rgba(255, 255, 255, 0)); animation-name: flowAcross; }
+  @keyframes flowAcross { from { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(calc(var(--len, 600px) - 90px)); opacity: 0; } }
+}
+@media (orientation: landscape) and (max-height: 520px) { .journey-list::after, .journey-list .flow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .journey-list .flow { display: none; } .journey-list .jstep.in .jvis::before { animation: none; } }
+
+/* ---------- locked account: lock screen, sign-out steps, approvals ---------- */
+.lock-head { position: relative; width: max-content; }
+.lock-badge { position: absolute; right: -4px; bottom: -4px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--mustard); color: var(--mustard-ink); box-shadow: 0 0 0 4px var(--raised); }
+.lock-badge svg, .lock-phone svg { width: 18px; height: 18px; }
+.lock-phone { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--accent) / .14); color: var(--gold); }
+.lock-phone svg { width: 32px; height: 32px; }
+.lock-alt { display: grid; gap: 10px; }
+.lock-alt .btn svg, .auth-form .btn svg, .stack .btn svg { width: 20px; height: 20px; }
+.lock-alt .link-btn { justify-self: center; }
+.lock-or { display: flex; align-items: center; gap: 12px; margin: 4px 0 2px; font-size: 13px; color: var(--cream-3); }
+.lock-or::before, .lock-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.match-code { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 6px 0; padding: 16px; border-radius: 20px; font: 800 34px/1 var(--sans); letter-spacing: .14em; font-variant-numeric: tabular-nums; color: var(--cream); background: rgb(var(--accent) / .12); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .3); }
+.match-code i { width: 8px; height: 8px; border-radius: 50%; background: var(--mustard); }
+.match-code .spin-dot { width: 22px; height: 22px; margin: 0; }
+.face-hero { justify-self: center; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; color: var(--mustard-ink); background: var(--mustard); box-shadow: 0 0 0 10px rgb(var(--accent) / .14), 0 16px 34px -14px rgba(185, 125, 4, .7); margin: 6px 0 4px; }
+.face-hero svg { width: 40px; height: 40px; }
+.face-hero.off { background: rgb(var(--tint) / .1); color: var(--cream-3); box-shadow: none; }
+.help.tiny { font-size: 12px; text-align: center; margin: 0; }
+.lock-steps { list-style: none; margin: 0 0 14px; padding: 0; display: flex; justify-content: center; align-items: center; gap: 0; }
+.lock-steps li { display: flex; align-items: center; }
+.lock-steps li + li::before { content: ""; width: 34px; height: 4px; border-radius: 4px; background: rgb(var(--tint) / .12); margin: 0 6px; }
+.lock-steps .ed-num { background: rgb(var(--tint) / .1); color: var(--cream-3); box-shadow: none; transition: background .3s, color .3s, transform .3s; }
+.lock-steps li.on .ed-num { background: var(--mustard); color: var(--mustard-ink); transform: scale(1.12); box-shadow: 0 6px 14px -6px rgba(185, 125, 4, .6); }
+.lock-steps li.done .ed-num { background: rgb(var(--accent) / .35); color: var(--cream); }
+.lock-steps li.done + li::before, .lock-steps li.on::before { background: var(--mustard); }
+#lock-body .stack, #ap-body { display: grid; gap: 12px; }
+.auth-card:has(.lock-head) .auth-logo { display: none; }

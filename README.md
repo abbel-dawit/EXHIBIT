@@ -38,15 +38,9 @@ Each deploy automatically:
 
 ## 2 · Try the demo
 
-The repository ships with **Golden Hour** by **Mieraf Girum** (the woman in the golden light) and 10 demo editions. The demo keys were regenerated for this version, so the old demo codes no longer work. The new codes, the demo vault and its password are in the separate demo-keys download (`demo-codes.txt`, `exhibit-demo-vault.ghvault`). Keep them out of the public repository.
+The app now ships with **no unlockable artworks**. `gallery.json` is empty, so the Featured card shows a marketplace print (Mountain Pass) and every collection starts empty. To try unlocking, publish an artwork of your own from the Studio (next section). Your vault gives you its unlock codes, QR cards and NFC links.
 
-To try edition 1, tap **Unlock → Enter code** and type its code, or tap **Unlock → Scan QR** and scan the QR card from the demo-keys download. You can also open:
-
-```
-https://YOUR-USERNAME.github.io/exhibit/#u=golden-hour.1.<CODE>
-```
-
-To make phone-camera QR cards that open your site directly, open the Studio, choose **Open a vault file**, pick `exhibit-demo-vault.ghvault`, enter the password, set your address in **Settings**, then use **Editions & QR → Print QR cards**.
+**Fresh start (v2.4).** The first time each device opens this version, it clears everything earlier versions stored: collected posters and their certificates, downloaded artwork files, the account and sync link, likes, order details and any locked account. Only the light/dark setting is kept. `EPOCH` in `js/reset.js` controls this. Change it again only if you ever need another reset.
 
 ## 3 · Make it yours (before selling)
 
@@ -64,7 +58,7 @@ The demo keys were generated during development, so replace them with your own:
 5. **Editions & QR → Print QR cards** prints one card per poster, with the QR code, edition number and backup code. Put the matching card with each poster you sell.
 6. **Publish to GitHub** (or **Download ZIP** and upload the files yourself). Collectors' apps pick up the update automatically.
 
-Publishing from your new vault replaces the demo in `gallery.json`. You can then delete the old `art/golden-hour/` folder from the repository.
+Publishing from your new vault fills `gallery.json` with your artwork.
 
 Other Studio tools:
 - **Revoke** a leaked code, or **re-issue** an edition with a new code.
@@ -172,7 +166,7 @@ Edit `marketplace.json` to add artists and listings, then commit and push:
 - `"living": true` shows the "Comes with a living AR edition" badge. `"artwork": "<id>"` links a listing to a gallery artwork so its NFC preview can offer **Order a print**. `"soldOut": true` marks it sold out.
 - `category` (Portraits, Abstract, Landscapes…) drives the filter chips, and `year` and `medium` appear on the Art Story page. Hearts save posters to the **Saved** chip on this device.
 - `currency` (top level) is used for all prices, for example `"ETB"`.
-- The listings that ship with the app are demos: Golden Hour by Mieraf Girum plus four public-domain artworks from Unsplash (Europeana, NYPL, Birmingham Museums Trust, Boston Public Library). Replace them with real artists and contacts before going live.
+- The listings that ship with the app are demos: four public-domain artworks from Unsplash (Europeana, NYPL, Birmingham Museums Trust, Boston Public Library). Replace them with real artists and contacts before going live.
 
 ## 12 · Artist galleries
 
@@ -182,11 +176,18 @@ Every artist in `marketplace.json` gets an **artist gallery**: round avatars on 
 
 Everyone needs an account. After **Launch App**, the welcome screen offers **Create account** (a name, an optional photo, and accepting the Terms) or **Sign in with QR code**.
 
-- **No password and no server.** An account is the profile plus a random secret *sync key* made on the first device. It lives only on the user's devices.
+- **No server.** An account is the profile plus a random secret *sync key* made on the first device (the **main device**). It lives only on the user's devices. A password is only asked for when a device signs out (below).
 - **Signing in a new device:** on a signed-in device, tap your picture (top right) → **Show sign-in QR code**. The new device scans it (in the app or with the phone camera, which opens `…/#join=<key>`), or types the 8-character code from **Get a code**, which works once for 15 minutes.
 - **What syncs:** profile (name, photo), every collected poster's unlock code (other devices download and decrypt the poster themselves), likes, and order details. A device list shows each signed-in device, and you can remove any of them.
 - **How:** everything is compressed and encrypted with AES-256-GCM on the device, then passed through the free public relay **ntfy.sh** under a topic named by a one-way hash of the key. The relay only sees unreadable bytes. Copies there expire after about 3 hours; open devices re-post well before that, and sync live within seconds while open.
-- **Sign out of this device** removes the account and its posters from that device. **Delete my account from all devices** wipes every signed-in device.
+- **Sign out and lock this device** no longer erases the account. Signing out:
+  1. asks for a password, if this device doesn't have one yet;
+  2. on the **main device**, requires face recognition (Face ID, face unlock, Touch ID or Windows Hello, through a passkey stored on the device). It's what brings the account back if the password is forgotten. On other devices it's optional;
+  3. seals the account (profile, sync key, likes, order details and the codes of every collected poster) into an encrypted vault on the device. The readable copy and the posters are removed.
+
+  The lock screen offers **Unlock** with the password. If it's forgotten, **Unlock with face recognition** opens the vault from the device's own storage and asks for a new password. Linked devices also get **Approve on my main device**: the main device shows the request with a matching 6-digit code, the user approves it with face recognition there, and the sync key is sent back encrypted to a one-time key that only the locked device holds. Posters download again after unlocking.
+- **How the vault is protected:** a random 256-bit key encrypts the vault. That key is stored wrapped by the password (PBKDF2-SHA256, 310,000 rounds) and by the passkey. Where the browser supports the passkey PRF extension (recent Safari and Chrome), the passkey itself produces the wrapping key. Elsewhere it's a non-extractable key kept in the browser and released only after the face check. EXHIBIT never sees a face: the device only answers yes or no.
+- **Delete my account from all devices** still wipes every signed-in device.
 - Want your own relay? Run an ntfy server and set `window.EXHIBIT_CONFIG = { syncRelay: 'https://your-ntfy' }` before `js/app.js` loads.
 - Code: `js/account.js` (sync engine) and `js/account-ui.js` (welcome screen and account page).
 
@@ -202,7 +203,7 @@ Everyone needs an account. After **Launch App**, the welcome screen offers **Cre
 ## 15 · AR overlays
 
 - **Locked to the poster.** In AR the overlay is anchored to the printed poster: it moves, tilts and scales with it as you walk around, and hides when the poster leaves the camera. (The old "fit to screen" mode is gone.) Tracking is tuned to follow movement closely without jitter (`TRACKING` in `js/ar.js`).
-- **Several overlays per artwork.** Collectors swipe left or right in AR (or use the arrows and dots) to switch. The app remembers the last one per artwork. Golden Hour ships with two: **Living light** (the animated effect) and **The making of** (Mieraf's time-lapse video).
+- **Several overlays per artwork.** Collectors swipe left or right in AR (or use the arrows and dots) to switch. The app remembers the last one per artwork.
 - **Adding overlays:** in the Studio, open an artwork → **AR overlays** → **Add video overlay** (MP4/H.264, roughly the poster's shape, under ~10 MB). Reorder, rename or remove, then **Publish**. Videos are encrypted with the artwork's key, so only owners and NFC previews can play them. People who already own the poster get new overlays automatically the next time they open it.
 - **Video controls.** On a video overlay a bar appears above the overlay switcher: play/pause, restart, and a draggable progress bar with elapsed and total time. Dragging the bar never swipes to the next overlay.
 - **Smooth anchoring.** Overlays ride on a "follow" layer that glides toward the tracked pose every frame, ignores tiny jitter, holds its place through brief tracking drops (0.6 s), and snaps straight to the poster when it's found again. Tune `FOLLOW_FAST`, `FOLLOW_STILL`, `HOLD` and `TRACKING` in `js/ar.js`: higher follow values feel tighter, lower ones feel smoother.
@@ -228,7 +229,9 @@ index.html, css/, js/       the collector app
   js/legal.js               privacy policy and terms of use
   js/story.js               the full-screen Art Story artwork page
 marketplace.json, market/   marketplace listings and their images
-  js/effects/               golden-hour (signature), auto (any artwork), video (artist's own)
+  js/effects/               auto (any artwork), video (artist's own), plus a legacy hand-tuned effect
+  js/lock.js                sign-out vault: password, face recognition (passkey)
+  js/reset.js               one-time fresh start
 studio/                     the artist Studio
 gallery.json, art/          the published (encrypted) gallery
 sw.js, manifest.webmanifest offline + install + auto-update

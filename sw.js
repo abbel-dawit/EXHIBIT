@@ -4,7 +4,7 @@
 const VERSION = '__BUILD_VERSION__';
 const SHELL = `gh-shell-${VERSION}`;
 const ART = 'gh-art-v1';          // encrypted artwork files: content-hashed names, safe to keep
-const CORE = ['./', './index.html', './css/app.css', './css/fonts.css', './js/app.js', './manifest.webmanifest', './brand/hero.jpg', './icons/icon-192.png', './icons/favicon.svg', './icons/favicon-32.png', './icons/favicon-48.png'];
+const CORE = ['./', './index.html', './css/app.css', './css/fonts.css', './js/app.js', './manifest.webmanifest', './market/thumbs/mountain-pass.jpg', './icons/icon-192.png', './icons/favicon.svg', './icons/favicon-32.png', './icons/favicon-48.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

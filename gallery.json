@@ -1,74 +1,7 @@
 {
  "app": "golden-hour",
  "v": 1,
- "updated": "2026-11-19T07:33:34.018Z",
- "artist": {
-  "name": "Mieraf Girum",
-  "publicKey": {
-   "kty": "EC",
-   "crv": "P-256",
-   "x": "_zqZy3GHaY5QGd-6JTCcifu5c-PUH3n1A8cDE5JwuuA",
-   "y": "G_lxNi8Y055WM4FMsDv3d-xdASPUr4AC36YKA9I8YmA"
-  },
-  "keyId": "2E7C A2C6 7212 851C"
- },
- "artworks": [
-  {
-   "id": "golden-hour",
-   "added": "2026-11-18",
-   "editionsTotal": 10,
-   "files": {
-    "image": "art/golden-hour/image.6cbae1ab32.bin",
-    "meta": "art/golden-hour/meta.f7248db1bb.bin",
-    "ov-the-making-of": "art/golden-hour/ov-the-making-of.34e6736809.bin"
-   },
-   "editions": {
-    "1": {
-     "k": "I5aLYT2Te4jKMY89xfSkzbUVYVCsjOY6BDIoJgqxZa3uPEwrwfSVCBQR173bMSfiBFWN71R0Yf3zzU7W",
-     "c": "mgnaRnayq/iKcNQHqdJPm+xN3nsSZRxpEMy8NPaEhUMoM/vJEHflncHyCcHeWEEtVaPttrH2+mKEA6AeCd+4AvK0fMxyRWOM+jQy//cZd4pCANqovQREw4ZL+iu9lhax8Y5KJRB++G+FQMbpPpQDUNHZme4AORB2D+z47Um5eykK+OtNtTsT8Z7ohDaK9JJght29EQMFQKmpFiMxPvlAvU3ntRZGrOcXV9rgxQFYsdu1xETWgBD3otCaCcLJjJdR4jyk3zLdV6dibIcqoMMtnaT1/RbJzim/Rsm/pW7H0rEZH2GlcUxUCw6SuH6ztMnzIwEgg6eo7WRj4IONDx3s2uEcEwmGDPtW8pj0c612HYpBhF+KiO2KihaCqfzegHN1uVnGQHgTAkcrLU1BW2RKrgjycA4jnyFT6s08aBcPw4ngHTFX7Lg0TY3H4idLeVUCVH56M9LY1xSY/CXuxcgxMegMf3WAR4mgKFz9bTAMg9lMSGQYnkXF1mz/lL7z2yKPrZ4QIrb1pBmREov7KEIQMXMpMz7IeA6hmgQN/nB/YZUbHr8Yw2mr2qj3Tbg4o+8AskA="
-    },
-    "2": {
-     "k": "5twytKJMWB/se1+k1hlPn8M/CDXUj6/NDfKO0BGCPqniNYWLDiVbhRi6yHLXi/dzXEKRs2IqBq+PaFsI",
-     "c": "9RkAXuUyKkG5T4KbvQAdUV4NoocBcCXS2iWGEj3blrvSJxD93r+WLQcbvMReIiCOrvTk5vmPpb3DzEYBODUeCLiaEXEcvTKNiTpelfX8BM1vboRtLseK0D1pVLijKNmxHsPR84x+8A1SPW/9KSA4UFtWGeih/jc3I9LY/iiVubO0N/4AMXuCH0SJ0fn1/a0eE4NoV67OqRQPEAm4CIzKoHLMWmgujVuUl2mfAenRSmI5xPtCSEzeex/IF+v1XxfghoTH3JBlTbbjE/dtfLQyrpJK/vNS2/JAtD/GJr25PT2txeSHUY6ISTwE3oYCxDMXCjbSXH3j53xbPduf/iiSIbHC2v3CRO0nNQ6oRK+xABkXZRNlIwgSaIvmoLGJnVjeTUqncjNSA66EAQZdROjJx5SM1pBdY5s1B/W6uUh63rzEWIayj0wuuhqAXOJkIJP3oVZYT/cdkbB9v18w1KVcqMtHUEmT9tYCoaqQ1t1x1Us0EzNnqPwX82sOmPs4Mgmr7GADXIcij8qT2PVsIrgj5zeLB//kZEvkvBLk+NPcy4mG4LBey8dtJ2nmepOdxh4VG0E="
-    },
-    "3": {
-     "k": "cybmlseFg7CTYyghFaOYP9RJkIKjIRy288/b9xRcyXuNhdDLRsQBwKo8AIgQht4RK/qZKx/xVPyqrj/h",
-     "c": "VCGhs+tEYumu6bc6zNXX06/Qv2Uczwfxr14RSrA+xjEq+OLn//U5ZTAPOLq5NaFFc6m+5/aYKnVdtoH5Z5xoIMqw/tkO4TpIwJ4KPCo2rlGtGVwgQDajesXrTnfKIr0Qn8ddMjRqNNqLINSp32JRm5tgZ+4hgiaiyM9rsZmMOyw9C65ckgETRlxolXLcf4+A5cfe73/PSadrLFJXwaWYpA714daWUIHsVRreu0WdbzBkoWsjiF1BPffLtBiqUQnD0PBQfNzAT+fHAfzZr2IN3RnS2HIrQOSdgfPCL2T26QyYRYZJnqoVE+ZV1H/kDmXrvt6IbuDqTWdsirYwp4l0hLAlaeNtimn0vybw3Xw2bZWwtQ7G/HB+1LxlKVPLnk4Sg92R9aTult0IGbk8R70jXbE6qo/L47tp57r/y/OVQ27E8xRBd7K+t5Fe3jWyu88SJuFmPitAwpauWCuQvFB+9zhepMmtN84iytxXWiQTkrf1QQXNEvEx8ndesLVcQ+9ooaKg7qDBS7hkLY0VyYmV2BpV0YCYrU1sh08WrJt59lbqGCWXL6q5bagGuW3w3UZgHag="
-    },
-    "4": {
-     "k": "lCL5QztykcE9FwZLakC0+71DzqlQjRsRt/kTbM46vGTKPZ+jkJs7DRkF+UCfoDdD2RCqGhS+QeZu4Yj8",
-     "c": "jxE+H8jAnt3b8wJZ0mFaiOE7448YLKPgor2Mxt2XepMCiK5BKUlJBwOJzcBv5uAguzwvsS0E+vkpsDK4xxbtmhLnho//WON92i1gPaOVUg9PiQQch9Hmr1jfZMm7POdGVQrVGBqBghx0aRYOUwQTI9soJFvS9kmHuknz8lJiYo3GcQI0CdXLKX6+AsEAgA7lZ2NsNbFSBLm5MgMO6ggJ1GawIx1VXk5YGENQVq1ZSdLuUMkKdAWbJ3tFp2+o420f26hA8yI96cVA1G/psf799J/rXvpeOxc/gIWIz7H9ENhv8kfQKbLTMS73CdrznAlIWAS8/FAPG3w1Uw21mhu0cr85iPiObY9N24GkQNPmhLebFnzyhQL0aCvxgb0zltDcCbWQ8YlbcQtgesSUVOcRVisRSOVjbUGkBy++FMk9PfrPEpHgCfG0SVJGnGL8RQTvyKtFKtj76h3pj9oUa4yOCcsgEV03A8c9CJ9hjX4SNJUYO9sXNfEyHZJKiTxgNG9/DULRp7/MeemXih+AivGaavt4k7VIEzGuY17ntO87z3NsIkEhggHJp6RSjAo3WSLheDI="
-    },
-    "5": {
-     "k": "7QnM1LpWRBJeKulXef9gBi2aYysqbkMErah4BfNCwJPuRTeEOUPDPDmmTsTQBl84531uhwwLz3shyLH9",
-     "c": "7YCollgSEMeeoI4vpwJjAwX/b8B6M4J3zkpU5zfoCyj/Slv+E5F9432pYLa53vwifvQu1J7H4qMy96q99oVt50SJXOCfrQnB5C9p2WlOxllpaO3gXIH5joZP2ANNLBQsLYnLs/8m9rPjUbuCpq2E02SrVNy48pTKEuguJ8d5rBuwzf3tJspYvp0CWjOhT9WKsjcNgDJKzEWJvtSpQGw7W11HVPnJJn6yGFNr2tOs9d7tbHcjl7JueY5oxHRRDe/abEQHlN5ErUcFcp2m//ymat8Lu1Omt3/wdl0TO/3cgvbSIY212A8mi+5YNnP/UIAL9z+EKdfYupbjvdRV/GmPjMMNFoGr+f+5NzwgPIOrPlz6B0E/szXuO9AAFplnwIV476DYoyMw5WwxXvMQo80KtR/9Pa9l9kndN+aCFhhHIDfltlaMGQUNRt+dUycfXhnr8irs7W8YeP/BVhrRFwJ5hiHLgxhnrvmWJSDRmcv/Di+m6pkODieL/rBK3K/9ycESYQ6tV0X9l9ljCgIPZgTAK0UXX7aZ1VRIJu7EHrw5dda1IRuji+hOIj6uPZhR+UOEo7Q="
-    },
-    "6": {
-     "k": "s6sFuAsA07Gxgl1O8oC5DjbH5yQrw3j57L6nUo6su1+1jk8b0UHorJgSGmWroLyx2WAlL17oZJNOXj1x",
-     "c": "1vyCWOituiBMR+TgSLMEr8yPxyaAK4YtN6JVq8KarWVKtDKQwjSaGAlOgA28xZasv+D8UscNwPsfjv77jcvaBMySYMiwu6+5NMa4TN0K7C+8j5g//yEXgjcJVCxdw/mWzjg+tFTqFRKniLXOXR+PbkDWrFLNJO5KH8ggN6ewhwlnqn0wQng9j9u8uV8bBUvk0t3wJOVB3TOHWR6YgYnDQheigTuIY4VmaoNn50PC1P8lwz92AIn5u5We9c1gaofZRMuLRIp5dxoHJBNf3LYuC8D4/IEEjNJozAmrAP0oO7txm8L9fXGhFEPPIm5KTJG1rMNDxtTSX7wuebo1bBhs0SqqQfWWLohtTJmABga4qJCEfcSK3Ha+dHAw9eGoYrscsM1roE4EPWggM5bQ6tR0GwF+tfD21jmR6V6nHEi8RqliEvYl8P7PWvrZ3dJEXSxsECki4pAo8FhXyTUmPUyP9q+CR+jIv6dFCzWPq4/XnpgyS3tRycSzdBCsVMw1YtCtLU1ZruTcCsQevOmkCypEtJdZZJywSeh+DPazBFHVHaZ1Slz3bPzM6DyAqYi1pBN2s4o="
-    },
-    "7": {
-     "k": "W4MzKH8xG5tGpKclNRC1RnVMoOWz3c1VljscJNazt2/Wiekqoakotr0rFfpyBTWI3NILWPFC930Eafum",
-     "c": "Ti7djoBzz17HRAhCq83PO06/eHHsID6nddWhqD4I70nMyjBj6S+P4/Sg01oenQ8ASnKgTiIzBlvD0OEOJBGlL1tfD3r6i74Hy1VaSZfHO2+IYandw7tnHKFQXJ5WO78jpsAFkvAYCIiEed56CmouSXWyceapnEdk1RoxRK5NBP1FRRToBPx8QhB/P4hKfTjtpjigaE96ojyCw3mT3HeU6McQKwE30uzcRecSZjmXbdev1/pFFqwDYZE9PATOFGBAJHbhZeAARQ4jj8YMlk0JN0tVLH5PknGiQrfz5gFzcptnmO8UZiDTXv4mIG5dBiMO0EIzs/bwKYs7VcTkZuyKizcE7RBsDlVU2L80JclaAA/XVowgnu6Z1yLb5QODbRVDP9+9v23xCAOyVq1xmCwpymftoo3WgHgcrdbTxXsIbcxfRAZvsQOh9FMWg42QfuRPZZ5TlohITaebNzH95DorO4vzsskkfa898Cle2rl0+XQFamXzpRVPhZAIn0uU6Mj+vV6BgGyvt5Qq8Q3cinsdBW0OOcURZhRJiJAcO+/MNwV7oy7G4uNT29jmoSu+DXqPZLw="
-    },
-    "8": {
-     "k": "3M3S5uAANaIrkPyGuo0vP1rjx9ERBxHO4DaJ4/4znk+d8T+u671Iv48ooAveCcLwCY1J7lq4JvVWDQ5a",
-     "c": "mvGq55ebUkQTMI4idBGNWHxXPPQDpSa2n2SKFcliy3LJeHxA/IONXF5weBxuDuNDEgQ6wQm1euSHiRjAyC0oMARFgCIx3425SqDJBTl11aUefX2CTYYod4mhRpmNksSpd3lVGaIRGUhIl1xqf7AOGUFxNCX119ps81hk7YCEhLxN0cel60GgLgFBGCZUcnBdIC0LPfr8npT8FqbdcAoqMFFL5UkGQeOXAt0q47UJyICEmolitPiQ8CHBXPRuwFbuul8Ql8nCK/yarVW6WNwgPplHH97ZtKpstc7yxJ097H11vEcuumYlX8Vbu3zt4uwg1i0I5ALtoBn0K2ujOyHS/ZHdHVUq48TWDqGlu52ABC9NacCpwHm/NI4IMb1+lTlkdfGZ2QMd+ce5uVkBNDjddJY4jikHD3ADxMMZzIct36UM2OJmDT0P1vGw+RMMZNOoIkKd8bCNLdoBSNsCrgt2cU86S1Sr/+mRYe7f52mYuV6MFvA2XSqVojkcTL/4YtETZtzUBMTLNKJI7lkvh/Di0NpCfaoaM7b/S1uCrBDoKfHYtgxFoB3/wc3XRDxJS3Juhvc="
-    },
-    "9": {
-     "k": "opOpdTvCErpx+q4oJFELnn/JxbG+uZ1R5LizT3xp4JtwoppX3wO+G9EjB1qjzbX/Xy5Q/st+kxR3kVIx",
-     "c": "KedhHoSVuBbEXKM89bMMI5J/DojIyKOKgKmG/XQnISrg2+e84BSmz1WCwoxy1jwewpkWuvWY9T0hjcJ8eC7qqj7IQWLhKXLWnhxkN4QeuKEj6OhbaMopz1bJ8mrQ7M5j6r1Lliv+XChISw7OaGdf4hpzERhvuc37kgITxkXcb49XmVjtLFh2PmlHiN1kNFUuBAEHyAVVIhnIk1jQoEalPjxWHri5uw+I9Ho1DCOxIcN4eLP/W8OCplHt8eJ/bx5iHn440D7xKaKvN6PjvW+gfVMUfzonDkgCq/OkkffE/TDsaBIEw/VdTUAnAtu2igcPz6uZjZP3mn0KzxbLxHE7WvxuAjP21ItXis6gw/WZp2AM3FK+uIBK71IYRkgZ0nAZfTrDZELkEwfW6KUSbacbQvHfUMuvB873Cvtp8kA4Nq4L6PF9IEWQh0rDmLcPjo9o0sIZYK6YxWpKcJl0FFt5vY34yzRi4X/tX/NrkrWwMeZmTCcTr/DzvTwYUhrU6m0ZQg7AQHhzL+FNuWBILDuTbM17ITNwKzucvWJQ+mOl+AtAVdJeQhP818BJI7r/HnLCS1k="
-    },
-    "10": {
-     "k": "VmPKinwQNLtO6iD+DsSAh8EYv5IHreB/P5l2wpw2SC5Y6yvQf5rQRBvUTimJZhZnWodIJMYCN23o8Nyw",
-     "c": "j+wgM4AiE3w++fPTe/VD4rZ+1nDr5HHLwNQek70CYQbKVfcLgECwru/mTzqiTXBPfyld+XDnyB8F7EnuwujFjv7ITJWHeWjlO6SmrAYiV7a58XTLVA/VJiik63yhzZsHWm8BHvwpEZUbQzjm9lggbftppDFJEzO/OGb8Clln3bKYudD56DtEvFsw46xdA7ZvMesBcer1sP8EC1zjgzyIzUK4BWLwo0kI82HYTh+h3QB6wFNOSvivlAlI4zyuml5aAjtfBHCPYdGgACbNZPDicMrXGu0fv+YMVzdjqV30AXq3h9uL0erbpN6jd0QrBjMMkNxMg/uVR54L0b+iihl6qD3gUsER3IImkAR/HLZg03NYMf2PuIIa/L0vMgqxlIVTziDs4magGxXwjT7E3n1o7j/HIvun+FiZV6LMwKO1dUlrH1jX4v1DzObwTnmPPSGZCYf1nH1wLpWybr1R9BCRaLE/aOSJj7AroiZy5M50TPEQ90Ov/6vFnmUn8Rwc0R5lCCszNOC2dePF5/ySMkQLS1tYbv6l3r2Jz/odx/d13ENKogpBsTr+NMS8G0JZTVpKOA4H"
-    }
-   },
-   "nfc": {
-    "k": "nRFE7wmOCMduRsqy5HG05RNLh5pTerF7yH9W+7oEW9P+4FLAMLDYOR8uyZ6CSYvWI+BwxmSytWMKqQxt"
-   },
-   "teaser": "art/golden-hour/teaser.59f4f4f057.jpg",
-   "publicTitle": "Golden Hour"
-  }
- ]
+ "updated": "2026-12-04T18:25:45.000Z",
+ "artist": null,
+ "artworks": []
 }

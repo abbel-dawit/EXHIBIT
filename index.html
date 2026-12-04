@@ -110,11 +110,11 @@ window.EXHIBIT_VENDOR = { local: false,
     <section class="section featured">
       <div class="section-head row"><h2 class="h-sm">Featured</h2><button class="link-btn" data-action="unlock">Unlock</button></div>
       <div class="hero-stage">
-        <div class="hero-frame" id="hero-frame">
-          <img id="hero-img" src="brand/hero.jpg" alt="" loading="lazy" decoding="async">
+        <div class="hero-frame" id="hero-frame" data-action="market">
+          <img id="hero-img" src="market/thumbs/mountain-pass.jpg" alt="" loading="lazy" decoding="async">
           <canvas id="hero-embers" aria-hidden="true"></canvas>
-          <div class="hero-lock" id="hero-lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Living edition locked</span></div>
-          <div class="hero-caption" id="hero-caption"><span>Golden Hour</span><span class="muted">Unlock with your poster's QR</span></div>
+          <div class="hero-lock" id="hero-lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Unlock yours with its QR</span></div>
+          <div class="hero-caption" id="hero-caption"><span>Mountain Pass</span><span class="muted">Landscape Archive</span></div>
         </div>
       </div>
       <p class="hero-lede">Every EXHIBIT poster comes with its own private QR code. Scan it to unlock the living edition: animated, signed by the artist, and yours to keep on your phone.</p>
@@ -143,19 +143,19 @@ window.EXHIBIT_VENDOR = { local: false,
       <ol class="journey-list">
         <li class="jstep" style="--i:0">
           <div class="jvis jv-qr" aria-hidden="true"><div class="phone"><div class="screen"><div class="qr"></div><span class="scanline"></span><span class="tick">✓</span></div></div></div>
-          <div class="jtext"><span class="jnum">01</span><h3>Scan your private QR</h3><p>Find the QR code that came with your poster. Scan it with your phone camera or tap <b>Unlock</b> here. Each code is unique to your copy.</p></div>
+          <div class="jtext"><span class="jnum" aria-label="Step 1">1</span><h3>Scan your private QR</h3><p>Find the QR code that came with your poster. Scan it with your phone camera or tap <b>Unlock</b> here. Each code is unique to your copy.</p></div>
         </li>
         <li class="jstep" style="--i:1">
           <div class="jvis jv-frame" aria-hidden="true"><div class="phone"><div class="screen"><div class="mini-poster"></div><i></i><i></i><i></i><i></i></div></div></div>
-          <div class="jtext"><span class="jnum">02</span><h3>Point at the poster</h3><p>Open it from <b>My Posters</b>, tap <b>Start AR</b> and fit the whole poster in the frame. Stand back a little at first.</p></div>
+          <div class="jtext"><span class="jnum" aria-label="Step 2">2</span><h3>Point at the poster</h3><p>Open it from <b>My Posters</b>, tap <b>Start AR</b> and fit the whole poster in the frame. Stand back a little at first.</p></div>
         </li>
         <li class="jstep" style="--i:2">
           <div class="jvis jv-alive" aria-hidden="true"><div class="mini-poster big"><span class="glow"></span><span class="e"></span><span class="e"></span><span class="e"></span><span class="e"></span><span class="e"></span><span class="e"></span></div></div>
-          <div class="jtext"><span class="jnum">03</span><h3>Watch it come alive</h3><p>The light moves, the sky drifts, embers rise. Move your phone and the artwork moves with you, always fully on screen.</p></div>
+          <div class="jtext"><span class="jnum" aria-label="Step 3">3</span><h3>Watch it come alive</h3><p>The light moves, the sky drifts, embers rise. Move your phone and the artwork moves with you, always fully on screen.</p></div>
         </li>
         <li class="jstep" style="--i:3">
           <div class="jvis jv-keep" aria-hidden="true"><div class="cert"><div class="seal">✦</div><span></span><span></span><span class="short"></span></div></div>
-          <div class="jtext"><span class="jnum">04</span><h3>Keep it forever</h3><p>Your edition is signed by the artist and saved on your phone, so it works offline. Back it up anywhere with one tap.</p></div>
+          <div class="jtext"><span class="jnum" aria-label="Step 4">4</span><h3>Keep it forever</h3><p>Your edition is signed by the artist and saved on your phone, so it works offline. Back it up anywhere with one tap.</p></div>
         </li>
       </ol>
     </section>

@@ -156,7 +156,7 @@ async function openEditor(id) {
       <div id="ed-imginfo" class="help" style="margin:0"></div>
     </div>
     <div class="create-panel">
-      <div class="field"><label for="ed-title">Title *</label><input type="text" id="ed-title" value="${esc(m.title || '')}" placeholder="e.g. Golden Hour"></div>
+      <div class="field"><label for="ed-title">Title *</label><input type="text" id="ed-title" value="${esc(m.title || '')}" placeholder="e.g. Evening Light"></div>
       <div class="row2">
         <div class="field"><label for="ed-author">Author *</label><input type="text" id="ed-author" value="${esc(m.author || vault.artist.name)}"></div>
         <div class="field"><label for="ed-year">Year</label><input type="text" id="ed-year" value="${esc(m.year || new Date().getFullYear())}" inputmode="numeric"></div>

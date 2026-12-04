@@ -228,6 +228,7 @@ async function once(force) {
   const msgs = (await relayList(topic, link.lastTs ? Math.max(0, link.lastTs - 5) : 'all')).filter(m => !mine.has(m.id));
   for (const m of msgs) {
     if (m.attachment || !m.message) continue;
+    if (m.message.startsWith(REQ)) { seeRequest(m); continue; }
     try { const note = await open(fromB64(m.message)); if (note?.t === 'off' && m.time * 1000 > (link.since || 0)) { leave({ wipe: true, reason: 'deleted' }); return; } } catch {}
   }
   if (!devices[DEV] || (devices[DEV].removed && (devices[DEV].ts || 0) <= (link.since || 0))) { devices[DEV] = { name: deviceName(), ts: Date.now(), lastSeen: Date.now() }; saveDevices(); }
@@ -286,7 +287,7 @@ export async function create({ name, picture = '' }) {
   if (!window.crypto?.subtle) throw new Error('Accounts need a secure (https://) connection.');
   const now = Date.now();
   lsSet(LS.acct, { id: b64url(crypto.getRandomValues(new Uint8Array(9))), name: String(name).trim().slice(0, 40), picture, createdAt: now, updatedAt: now });
-  link = { secret: newSecret(), since: now }; keys = null;
+  link = { secret: newSecret(), since: now, main: true }; keys = null;
   devices = { [DEV]: { name: deviceName(), ts: now, lastSeen: now } };
   saveLink(); saveDevices();
   start(); syncNow({ force: true });
@@ -378,6 +379,104 @@ export async function deleteEverywhere() {
   await leave({ wipe: true, reason: 'deleted-here' });
 }
 export function restore() { if (link?.secret && profile()) start(); }
+
+// ---------- main device, locking, approvals ----------
+/** The main device is the one that created the account (older accounts: the earliest device). */
+export function isMain() {
+  if (!link) return false;
+  if (typeof link.main === 'boolean') return link.main;
+  const list = Object.entries(devices).filter(([, d]) => !d.removed).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+  return !list.length || list[0][0] === DEV;
+}
+/** The relay topic id (a one-way hash of the sync key: it can't decrypt anything). */
+export async function topicId() { keys = keys || await derive(link.secret); return keys.id; }
+const LOCK_KEYS = [LS.acct, LS.link, LS.devices, LS.favs, LS.favTs, LS.order, LS.orderTs, 'gh-credentials'];
+/** Everything the account keeps on this device, for the lock vault. */
+export async function exportState() {
+  await syncNow({ force: true }).catch(() => {});
+  const ls = {}; for (const k of LOCK_KEYS) { const v = localStorage.getItem(k); if (v != null) ls[k] = v; }
+  const creds = (await listCollection()).map(e => ({ id: e.id, edition: e.edition, code: e.code, unlockedAt: e.unlockedAt }));
+  return { v: 1, ls, creds, main: isMain() };
+}
+/** Bring a locked account back on this device. */
+export async function importState(st) {
+  for (const [k, v] of Object.entries(st.ls || {})) { try { localStorage.setItem(k, v); } catch {} }
+  link = lsGet(LS.link); devices = lsGet(LS.devices, {}); keys = null;
+  if (link && typeof link.main !== 'boolean') { link.main = !!st.main; saveLink(); }
+  const have = new Set((await listCollection()).map(credKey));
+  for (const c of st.creds || []) {
+    if (have.has(credKey(c))) continue;
+    try { await unlock(`${c.id}.${c.edition}.${c.code}`); } catch (e) { console.warn('unlock after lock', e); }
+  }
+  start();
+  emit('profile', profile());
+  return profile();
+}
+/** Lock: remove the readable account and posters from this device (the vault keeps a sealed copy). */
+export async function lockOut() { await leave({ wipe: true, reason: 'locked' }); }
+
+// A locked linked device asks the main device to let it back in. The request travels on the
+// account's relay topic (the locked device keeps only the topic id, which can't read anything);
+// the main device checks it with face recognition and replies with the sync key, encrypted to a
+// one-time key that only the asking device holds. Both screens show the same 6-digit code.
+const REQ = 'EXREQ.';
+const seen = new Set();
+const replyTopic = async (id, pub) => 'exa' + hex(await sha(`exhibit-approve:${id}:${pub}`)).slice(0, 40);
+export async function matchCode(pub) { const h = new Uint8Array(await sha('exhibit-match:' + pub)); return String(((h[0] << 16) | (h[1] << 8) | h[2]) % 1e6).padStart(6, '0'); }
+function seeRequest(m) {
+  if (!isMain() || seen.has(m.id) || m.time * 1000 < Date.now() - 10 * 60e3) return;
+  seen.add(m.id);
+  let r; try { r = JSON.parse(dec.decode(fromB64(m.message.slice(REQ.length)))); } catch { return; }
+  if (!r?.id || !r.pub || r.dev === DEV) return;
+  matchCode(r.pub).then(code => emit('approval', { ...r, code }));
+}
+async function sharedKey(myPriv, theirPubB64) {
+  const pub = await crypto.subtle.importKey('raw', fromB64(theirPubB64), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, myPriv, 256);
+  const base = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('exhibit-approve'), info: enc.encode('v1') }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+/**
+ * On a locked linked device: ask the main device for approval. Resolves with the sync key once
+ * approved; rejects if denied, cancelled (signal) or after 10 minutes.
+ */
+export async function requestApproval({ topicId: tid, signal, onCode = () => {} }) {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const pub = toB64(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)));
+  const id = b64url(crypto.getRandomValues(new Uint8Array(9)));
+  onCode(await matchCode(pub));
+  const body = REQ + toB64(enc.encode(JSON.stringify({ v: 1, id, pub, dev: DEV, name: deviceName(), t: Date.now() })));
+  await relayPost(topicOf(tid), body, { title: 'Sign-in request' });
+  const rt = await replyTopic(id, pub), end = Date.now() + 10 * 60e3;
+  while (Date.now() < end) {
+    if (signal?.aborted) throw Object.assign(new Error('Cancelled.'), { code: 'cancelled' });
+    try {
+      for (const m of (await relayList(rt, '15m')).reverse()) {
+        let r; try { r = JSON.parse(m.message); } catch { continue; }
+        if (r.ok === false) throw Object.assign(new Error('The sign-in was declined on your main device.'), { code: 'denied' });
+        if (r.ok && r.ek && r.box) {
+          const key = await sharedKey(kp.privateKey, r.ek);
+          const d = JSON.parse(dec.decode(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(r.box.iv) }, key, fromB64(r.box.ct)))));
+          if (d?.s) return d.s;
+        }
+      }
+    } catch (e) { if (e.code === 'denied') throw e; }
+    await new Promise(res => setTimeout(res, 3000));
+  }
+  throw Object.assign(new Error('No answer from your main device. Open EXHIBIT on it and try again.'), { code: 'timeout' });
+}
+/** On the main device: answer a request (after the face check). */
+export async function answerApproval(req, ok) {
+  const rt = await replyTopic(req.id, req.pub);
+  if (!ok) { await relayPost(rt, JSON.stringify({ ok: false })); return; }
+  await syncNow({ force: true }).catch(() => {});   // a fresh copy of the account for the device to load
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const ek = toB64(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)));
+  const key = await sharedKey(kp.privateKey, req.pub);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify({ s: link.secret }))));
+  await relayPost(rt, JSON.stringify({ ok: true, ek, box: { iv: toB64(iv), ct: toB64(ct) } }));
+}
 
 // ---------- picture helper ----------
 export async function pictureFromFile(file, size = 192) {

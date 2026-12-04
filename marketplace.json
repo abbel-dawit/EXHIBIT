@@ -2,13 +2,6 @@
  "currency": "ETB",
  "note": "Pick a poster and order it straight from the artist on WhatsApp or Telegram.",
  "artists": {
-  "golden-hour-artist": {
-   "name": "Mieraf Girum",
-   "city": "Addis Ababa",
-   "whatsapp": "",
-   "telegram": "",
-   "bio": "Addis Ababa painter of warm, light-filled portraits. Her Golden Hour series turns the last minutes of sunset into living art that moves when you look at it."
-  },
   "mignon": {
    "name": "Abraham Mignon (demo)",
    "city": "Public domain",
@@ -39,34 +32,6 @@
   }
  },
  "listings": [
-  {
-   "id": "golden-hour",
-   "artwork": "golden-hour",
-   "title": "Golden Hour",
-   "artist": "golden-hour-artist",
-   "image": "brand/hero.jpg",
-   "description": "A woman in the last warm light of the day, wrapped in drifting cloth beneath twin suns. Archival print on heavy matte paper.",
-   "edition": "Limited edition of 10",
-   "living": true,
-   "sizes": [
-    {
-     "label": "A3 · 29.7 × 42 cm",
-     "price": 2500
-    },
-    {
-     "label": "A2 · 42 × 59.4 cm",
-     "price": 3800
-    },
-    {
-     "label": "A1 · 59.4 × 84.1 cm",
-     "price": 5900
-    }
-   ],
-   "category": "Portraits",
-   "year": "2026",
-   "medium": "Archival matte print",
-   "thumb": "market/thumbs/golden-hour.jpg"
-  },
   {
    "id": "flowers-in-a-vase",
    "title": "Flowers in a Vase",
