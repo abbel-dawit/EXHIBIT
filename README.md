@@ -129,6 +129,12 @@ Warm cream background, bold black type (Inter 700/800, bundled at deploy), musta
 
 Tap the cube button in the top bar (or **3D Gallery** on My Posters) to step into a clean, white-walled museum room with every poster in your collection framed on the walls. Artworks you haven't unlocked yet hang at the end, dimmed and locked.
 
+**Pick a room.** The welcome card lets visitors choose where the art hangs, and the room buttons in the top bar switch rooms at any time:
+- **Gallery hall**: a long white hall, with the featured work on the end wall and the rest down both sides.
+- **Round room**: a circular rotunda with a round skylight and a bench in the middle. The featured work faces the entrance and the rest hang around the curved wall on flat panels. The room grows with the collection.
+
+The app remembers the last room on each device. Artist galleries offer the same choice.
+
 - **Touch:** drag anywhere to look around. Use the pad (bottom left) to walk forward/back and turn. Tap an artwork to walk up to it, or tap the floor to walk there. On a computer, drag with the mouse and use W A S D or the arrow keys.
 - **Move your phone:** turn and tilt your phone to look left, right, up and down. You walk forward on your own in the direction you face, slowing down at artworks. Tap the pause button to stop and start. Drag sideways to nudge which way is forward, or tap the round arrow to face into the room. iPhone asks for "Motion & Orientation" permission the first time.
 - Look at a work up close and its label appears. Tap **View live** to open the animated living edition.

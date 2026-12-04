@@ -1460,3 +1460,44 @@ body.auth-open .sheet-wrap { z-index: 98; }
 .search-go:active { transform: scale(.94); }
 .search-go svg { width: 22px; height: 22px; fill: none; stroke: #111; stroke-width: 2.4; stroke-linecap: round; }
 .panel-head .ok, .panel-head .bad { white-space: nowrap; flex: none; }
+
+/* ==========================================================================================
+   Landing v3
+   - Title: one solid colour (same as the "Living Art World" line), no photo fill.
+   - Layout: header, collage and footer are stacked in normal flow, so the text can never sit
+     on top of the pictures. The collage takes whatever height is left (it was a fixed 50vh with
+     an absolutely positioned footer, which overlapped in the home-screen app where the status
+     bar and home indicator take extra room).
+   ========================================================================================== */
+#landing { justify-content: flex-start; padding: calc(clamp(10px, 3vh, 26px) + var(--safe-t)) 0 calc(clamp(12px, 2.6vh, 22px) + var(--safe-b)); }
+#landing .sp-head { flex: none; }
+#landing .splash-title { font-size: clamp(52px, min(19.5vw, 12.5vh), 150px); }
+#landing .sp-clip { color: var(--cream); background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-stroke: 0; filter: none; animation: clipIn .7s cubic-bezier(.2, .8, .2, 1) both !important; }
+#landing .sp-collage { flex: 1 1 auto; height: auto; min-height: 0; max-height: 470px; margin-top: clamp(10px, 2.4vh, 22px); }
+#landing .splash-foot { position: relative; left: auto; right: auto; bottom: auto; flex: none; width: 100%; margin-top: auto; padding: clamp(10px, 2.4vh, 22px) 22px 0; gap: clamp(8px, 1.6vh, 14px); }
+@media (max-height: 700px) { #landing .landing-desc { font-size: 13.5px; line-height: 1.45; } #landing .landing-launch { min-height: 52px; } }
+/* very short screens (small phones in landscape, split screen): drop the collage rather than squash it */
+@media (max-height: 520px) { #landing .sp-collage { display: none; } #landing .sp-dots { display: none; } }
+@media (prefers-reduced-motion: reduce) { #landing .sp-clip { animation: none !important; } }
+#landing .sp-main img { object-position: 50% 22%; }
+
+/* ---------- 3D gallery: room picker (gallery hall / round room) ---------- */
+.g3d-title b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g3d-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g3d-rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.g3d-room { appearance: none; border: 0; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; background: #f6f2ec; color: #1d1915; box-shadow: inset 0 0 0 1px rgba(40, 30, 20, .1); text-align: left; font: inherit; transition: transform .15s, box-shadow .15s, background .15s; }
+.g3d-room:active { transform: scale(.97); }
+.g3d-room svg { width: 26px; height: 26px; flex: none; color: #b97d04; }
+.g3d-room span { display: grid; min-width: 0; line-height: 1.25; }
+.g3d-room b { font-size: 14px; }
+.g3d-room small { font-size: 11.5px; color: #6e6358; }
+.g3d-room[aria-pressed=true] { background: #1d1915; color: #f6ead8; box-shadow: none; }
+.g3d-room[aria-pressed=true] svg { color: var(--mustard); }
+.g3d-room[aria-pressed=true] small { color: rgba(246, 234, 216, .7); }
+@media (max-width: 340px) { .g3d-room small { display: none; } }
+@media (max-width: 440px) {
+  .g3d-top { gap: 6px; }
+  .g3d-seg button { width: 34px; height: 34px; }
+  .g3d-seg button svg { width: 18px; height: 18px; }
+  .g3d-title b { font-size: 17px; }
+}

@@ -9,7 +9,7 @@
 
 const EYE = 1.6, W = 9, H = 4.3, BAY = 4.4;
 const WALK_AUTO = 0.85, WALK_MAX = 1.7, TURN_MAX = 1.6;
-const MODE_KEY = 'ex-3d-mode';
+const MODE_KEY = 'ex-3d-mode', ROOM_KEY = 'ex-3d-room';
 
 // ------------------------------------------------------------------ math
 const v3 = {
@@ -199,6 +199,25 @@ class Scene {
     for (const [p, s, t, k] of P) b.v.push(p[0], p[1], p[2], s, t, k[0], k[1], k[2], k[3] ?? 1);
     b.i.push(n, n + 1, n + 2, n, n + 2, n + 3);
   }
+  /** Flat disc facing up/down at c. uvk > 0 tiles the texture every uvk metres, otherwise it spans the disc once. */
+  disc(tex, c, r, segs, col = [1, 1, 1, 1], uvk = 0, pass = 'opaque') {
+    const b = this.batch(tex, pass, 0), n0 = b.v.length / 9, a = col[3] ?? 1;
+    const uv = (x, z) => uvk ? [x / uvk, z / uvk] : [.5 + (x - c[0]) / (2 * r), .5 - (z - c[2]) / (2 * r)];
+    const put = (x, z) => { const [s, t] = uv(x, z); b.v.push(x, c[1], z, s, t, col[0], col[1], col[2], a); };
+    put(c[0], c[2]);
+    for (let i = 0; i <= segs; i++) { const t = i / segs * Math.PI * 2; put(c[0] + Math.sin(t) * r, c[2] - Math.cos(t) * r); }
+    for (let i = 0; i < segs; i++) b.i.push(n0, n0 + 1 + i, n0 + 2 + i);
+  }
+  /** Box with any orientation: u, up, n are unit axes, h the half sizes along them. */
+  obox(c, u, up, n, h, col) {
+    const s = k => [col[0] * k, col[1] * k, col[2] * k, 1];
+    const U = v3.mul(u, h[0]), V = v3.mul(up, h[1]), N = v3.mul(n, h[2]);
+    this.quad('white', v3.add(c, N), U, V, s(1));                     // front
+    this.quad('white', v3.sub(c, N), v3.mul(U, -1), V, s(.85));       // back
+    this.quad('white', v3.add(c, V), U, v3.mul(N, -1), s(1.02));      // top
+    this.quad('white', v3.add(c, U), v3.mul(N, -1), V, s(.9));        // sides
+    this.quad('white', v3.sub(c, U), N, V, s(.88));
+  }
   box(c, h, col, shade = { top: 1.06, side: .9, front: .96 }) {   // axis-aligned box, half sizes h
     const s = (k) => [col[0] * k, col[1] * k, col[2] * k, 1];
     const [x, y, z] = c, [a, b, d] = h;
@@ -211,8 +230,38 @@ class Scene {
   }
 }
 
-// ------------------------------------------------------------------ the room
-function layout(n) {
+// ------------------------------------------------------------------ the rooms
+// Two rooms share the same artworks, textures and controls:
+//   hall   a long white gallery: featured work on the end wall, the rest down both sides
+//   round  a circular rotunda: featured work opposite the entrance, the rest around the curved wall,
+//          each hung on a flat panel standing against the wall, with a round bench in the middle
+export const ROOMS = ['hall', 'round'];
+
+const up3 = [0, 1, 0];
+/** Point on a circle around the origin: angle 0 is the far side (-z), PI is the entrance (+z). */
+const onCircle = (phi, r, y = 0) => [r * Math.sin(phi), y, -r * Math.cos(phi)];
+const inward = phi => [-Math.sin(phi), 0, Math.cos(phi)];
+const tangent = phi => [Math.cos(phi), 0, Math.sin(phi)];   // "right" when facing the wall
+
+/** Upright strips around a circle (walls, baseboards, the bench). uv(i, s0, s1) → [u0, v0, u1, v1]. */
+function cylinder(S, tex, r, y0, y1, a0, a1, segs, col, uv = () => [0, 0, 1, 1], pass = 'opaque') {
+  const da = (a1 - a0) / segs, hy = (y1 - y0) / 2;
+  for (let i = 0; i < segs; i++) {
+    const p0 = onCircle(a0 + i * da, r), p1 = onCircle(a0 + (i + 1) * da, r);
+    const c = v3.add(v3.mul(v3.add(p0, p1), .5), [0, y0 + hy, 0]);
+    S.quad(tex, c, v3.mul(v3.sub(p1, p0), .5), [0, hy, 0], typeof col === 'function' ? col(a0 + (i + .5) * da) : col, uv(i, (a0 + i * da) * r, (a0 + (i + 1) * da) * r), pass);
+  }
+}
+/** Flat ring (annulus) lying at height y, centred on radius r with half width hw. */
+function flatRing(S, tex, r, hw, y, segs, col) {
+  const da = Math.PI * 2 / segs;
+  for (let i = 0; i < segs; i++) {
+    const a = (i + .5) * da, c = onCircle(a, r * Math.cos(da / 2), y);
+    S.quad(tex, c, v3.mul(tangent(a), r * Math.sin(da / 2)), v3.mul(inward(a), -hw), col);
+  }
+}
+
+function hallLayout(n) {
   const side = Math.max(0, n - 1), perSide = Math.ceil(side / 2);
   const L = Math.max(n <= 1 ? 9.5 : 12, 5 + perSide * BAY + 3.5);
   const z0 = 2.2, zEnd = z0 - L;
@@ -223,15 +272,93 @@ function layout(n) {
     entry: { n: [0, 0, -1], u: [-1, 0, 0], at: x => [x, 0, z0] },
   };
   const slots = [];
-  if (n >= 1) slots.push({ wall: 'end', pos: walls.end.at(0), featured: true });
+  if (n >= 1) slots.push({ pos: walls.end.at(0), n: walls.end.n, u: walls.end.u, featured: true });
   for (let i = 0; i < side; i++) {
-    const w = i % 2 === 0 ? 'left' : 'right', k = Math.floor(i / 2);
-    slots.push({ wall: w, pos: walls[w].at(-2.6 - k * BAY) });
+    const w = walls[i % 2 === 0 ? 'left' : 'right'], k = Math.floor(i / 2);
+    slots.push({ pos: w.at(-2.6 - k * BAY), n: w.n, u: w.u });
   }
-  return { L, z0, zEnd, walls, slots };
+  const b = { x0: -W / 2 + .55, x1: W / 2 - .55, z0: zEnd + .7, z1: z0 - .45 };
+  return {
+    kind: 'hall', L, z0, zEnd, walls, slots,
+    start: [0, EYE, z0 - 1.2],
+    clamp: (x, z) => [clamp(x, b.x0, b.x1), clamp(z, b.z0, b.z1)],
+  };
 }
 
-function buildRoom(S, lay, pieces, textures) {
+function roundLayout(n) {
+  const side = Math.max(0, n - 1), perSide = Math.ceil(side / 2);
+  const SLOT = 4.3, FEAT = 4.9, ENTRY = 4.6;   // arc length each piece / the entrance needs (m)
+  const R = Math.max(5.6, (FEAT / 2 + perSide * SLOT + ENTRY / 2) / Math.PI);
+  // spread the side pieces evenly over whatever arc is left between the featured work and the entrance
+  const step = perSide ? (Math.PI * R - FEAT / 2 - ENTRY / 2) / perSide / R : 0;
+  const slots = [];
+  const place = (phi, featured) => {
+    const ow = (featured ? 2.5 : 1.85) / 2 + (featured ? .14 : .11) + .045;
+    const pw = ow + .62;                                // panel half width: frame + wall label
+    const D = Math.sqrt(R * R - pw * pw) - .04;          // panel face distance from centre (edges just touch the wall)
+    slots.push({ phi, featured, pw, D, pos: onCircle(phi, D), n: inward(phi), u: tangent(phi), washW: pw - .05 });
+  };
+  if (n >= 1) place(0, true);
+  for (let i = 0; i < side; i++) {
+    const k = Math.floor(i / 2) + 1, sign = i % 2 === 0 ? -1 : 1;   // left (negative angle) first, like the hall
+    place(sign * (FEAT / 2 / R + (k - .5) * step), false);
+  }
+  const rMax = R - 1.0, bench = 1.25;
+  return {
+    kind: 'round', R, slots,
+    start: [0, EYE, Math.min(R - 1.25, R * .7)],
+    clamp(x, z) {
+      let d = Math.hypot(x, z);
+      if (d > rMax) { x *= rMax / d; z *= rMax / d; d = rMax; }
+      if (d < bench) { const k = bench / Math.max(d, 1e-3); x = d < 1e-3 ? 0 : x * k; z = d < 1e-3 ? bench : z * k; }
+      return [x, z];
+    },
+  };
+}
+
+/** Frames, lighting, shadows and wall labels for every artwork, on whatever surface each slot faces. */
+function hangPieces(S, slots, pieces) {
+  pieces.forEach((p, i) => {
+    const slot = slots[i]; if (!slot) { p.world = null; return; }
+    const u = slot.u, n = slot.n, up = up3;
+    const maxW = slot.featured ? 2.5 : 1.85, maxH = slot.featured ? 1.85 : 1.5;
+    let hw = maxW / 2, hh = hw * p.aspect; if (hh > maxH / 2) { hh = maxH / 2; hw = hh / p.aspect; }
+    const cy = slot.featured ? 1.85 : 1.68, mat = slot.featured ? .14 : .11, fr = .045, d = .05;
+    const P = sum(slot.pos, [0, cy, 0]);
+    const ow = hw + mat + fr, oh = hh + mat + fr;
+    p.world = { P, n, u, hw, hh, ow, oh };
+    // spotlight fixture above
+    const fx = sum(slot.pos, [0, H - .12, 0], v3.mul(n, 1.6));
+    S.box([fx[0], fx[1], fx[2]], [.06, .1, .06], [.16, .15, .14]);
+    S.quad('white', sum(fx, [0, -.1, 0]), [.045, 0, 0], [0, 0, .045], [1, .98, .9, 1]);
+    // light wash on the wall + pool on the floor
+    S.quad('pool', sum(P, v3.mul(n, .003), [0, oh * .55, 0]), v3.mul(u, Math.min(ow * 1.8, slot.washW ?? Infinity)), [0, oh * 1.9, 0], [1, .97, .9, p.locked ? .2 : .42], [0, 0, 1, 1], 'add');
+    S.quad('disc', sum(slot.pos, [0, .003, 0], v3.mul(n, 1.1)), v3.mul(u, ow * 1.3), v3.mul(n, .9), [1, .97, .9, .13], [0, 0, 1, 1], 'add');
+    // drop shadow
+    S.quad('shadow', sum(P, v3.mul(n, .004), [0, -.05, 0]), v3.mul(u, ow + .16), [0, oh + .18, 0], [0, 0, 0, .55], [0, 0, 1, 1], 'blend');
+    // frame: sides
+    const fcol = [.11, .1, .095, 1], fside = [.07, .065, .06, 1];
+    S.quad('white', sum(P, v3.mul(up, oh), v3.mul(n, d / 2)), v3.mul(u, ow), v3.mul(n, d / 2), [.2, .19, .18, 1]);
+    S.quad('white', sum(P, v3.mul(up, -oh), v3.mul(n, d / 2)), v3.mul(u, ow), v3.mul(n, -d / 2), fside);
+    S.quad('white', sum(P, v3.mul(u, -ow), v3.mul(n, d / 2)), v3.mul(n, d / 2), v3.mul(up, oh), fside);
+    S.quad('white', sum(P, v3.mul(u, ow), v3.mul(n, d / 2)), v3.mul(n, -d / 2), v3.mul(up, oh), fside);
+    // frame: front ring
+    S.quad('white', sum(P, v3.mul(up, hh + mat + fr / 2), v3.mul(n, d)), v3.mul(u, ow), v3.mul(up, fr / 2), fcol);
+    S.quad('white', sum(P, v3.mul(up, -(hh + mat + fr / 2)), v3.mul(n, d)), v3.mul(u, ow), v3.mul(up, fr / 2), fcol);
+    S.quad('white', sum(P, v3.mul(u, -(hw + mat + fr / 2)), v3.mul(n, d)), v3.mul(u, fr / 2), v3.mul(up, hh + mat), fcol);
+    S.quad('white', sum(P, v3.mul(u, hw + mat + fr / 2), v3.mul(n, d)), v3.mul(u, fr / 2), v3.mul(up, hh + mat), fcol);
+    // mat (passe-partout) with a hint of bevel, then the artwork itself
+    S.quad('white', sum(P, v3.mul(n, d - .012)), v3.mul(u, hw + mat), v3.mul(up, hh + mat), { top: [.99, .985, .975, 1], bottom: [.93, .925, .915, 1] });
+    S.quad('white', sum(P, v3.mul(n, d - .011)), v3.mul(u, hw + .006), v3.mul(up, hh + .006), [.8, .79, .77, 1]);
+    S.quad(`art${i}`, sum(P, v3.mul(n, d - .009)), v3.mul(u, hw), v3.mul(up, hh), p.locked ? [.55, .55, .55, 1] : [1, 1, 1, 1], [0, 0, 1, 1], 'opaque', p.locked ? 0 : 1);
+    // wall label, to the right of the frame
+    const lp = sum(P, v3.mul(u, ow + .34), [0, -oh + .2, 0], v3.mul(n, .008));
+    S.quad('white', sum(lp, v3.mul(n, -.004)), v3.mul(u, .175), [0, .09, 0], [.85, .84, .82, 1]);
+    S.quad(`label${i}`, lp, v3.mul(u, .17), [0, .085, 0]);
+  });
+}
+
+function buildHall(S, lay, pieces) {
   const { z0, zEnd, walls, L } = lay, zc = (z0 + zEnd) / 2, hl = L / 2;
   const wallCol = k => ({ top: [k, k, k * .995, 1], bottom: [k * .83, k * .82, k * .8, 1] });
   // floor, ceiling, walls
@@ -259,47 +386,45 @@ function buildRoom(S, lay, pieces, textures) {
   S.quad('white', [0, H - .01, zEnd + 1.6], [W / 2 - .6, 0, 0], [0, 0, .016], [.62, .6, .58, 1]);
   // wall lettering
   S.quad('title', sum(walls.entry.at(0), [0, 2.65, 0], [0, 0, -.004]), [-1.6, 0, 0], [0, .8, 0], [1, 1, 1, 1], [0, 0, 1, 1], 'blend');
+  hangPieces(S, lay.slots, pieces);
+}
 
-  // artworks
-  pieces.forEach((p, i) => {
-    const slot = lay.slots[i]; if (!slot) return;
-    const w = walls[slot.wall], u = w.u, n = w.n, up = [0, 1, 0];
-    const maxW = slot.featured ? 2.5 : 1.85, maxH = slot.featured ? 1.85 : 1.5;
-    let hw = maxW / 2, hh = hw * p.aspect; if (hh > maxH / 2) { hh = maxH / 2; hw = hh / p.aspect; }
-    const cy = slot.featured ? 1.85 : 1.68, mat = slot.featured ? .14 : .11, fr = .045, d = .05;
-    const P = sum(slot.pos, [0, cy, 0]);
-    const ow = hw + mat + fr, oh = hh + mat + fr;
-    p.world = { P, n, u, hw, hh, ow, oh };
-    // spotlight fixture above
-    const fx = sum(slot.pos, [0, H - .12, 0], v3.mul(n, 1.6));
-    S.box([fx[0], fx[1], fx[2]], [.06, .1, .06], [.16, .15, .14]);
-    S.quad('white', sum(fx, [0, -.1, 0]), [.045, 0, 0], [0, 0, .045], [1, .98, .9, 1]);
-    // light wash on the wall + pool on the floor
-    S.quad('pool', sum(P, v3.mul(n, .003), [0, oh * .55, 0]), v3.mul(u, ow * 1.8), [0, oh * 1.9, 0], [1, .97, .9, p.locked ? .2 : .42], [0, 0, 1, 1], 'add');
-    S.quad('disc', sum(slot.pos, [0, .003, 0], v3.mul(n, 1.1)), v3.mul(u, ow * 1.3), v3.mul(n, .9), [1, .97, .9, .13], [0, 0, 1, 1], 'add');
-    // drop shadow
-    S.quad('shadow', sum(P, v3.mul(n, .004), [0, -.05, 0]), v3.mul(u, ow + .16), [0, oh + .18, 0], [0, 0, 0, .55], [0, 0, 1, 1], 'blend');
-    // frame: sides
-    const fcol = [.11, .1, .095, 1], fside = [.07, .065, .06, 1];
-    S.quad('white', sum(P, v3.mul(up, oh), v3.mul(n, d / 2)), v3.mul(u, ow), v3.mul(n, d / 2), [.2, .19, .18, 1]);
-    S.quad('white', sum(P, v3.mul(up, -oh), v3.mul(n, d / 2)), v3.mul(u, ow), v3.mul(n, -d / 2), fside);
-    S.quad('white', sum(P, v3.mul(u, -ow), v3.mul(n, d / 2)), v3.mul(n, d / 2), v3.mul(up, oh), fside);
-    S.quad('white', sum(P, v3.mul(u, ow), v3.mul(n, d / 2)), v3.mul(n, -d / 2), v3.mul(up, oh), fside);
-    // frame: front ring
-    S.quad('white', sum(P, v3.mul(up, hh + mat + fr / 2), v3.mul(n, d)), v3.mul(u, ow), v3.mul(up, fr / 2), fcol);
-    S.quad('white', sum(P, v3.mul(up, -(hh + mat + fr / 2)), v3.mul(n, d)), v3.mul(u, ow), v3.mul(up, fr / 2), fcol);
-    S.quad('white', sum(P, v3.mul(u, -(hw + mat + fr / 2)), v3.mul(n, d)), v3.mul(u, fr / 2), v3.mul(up, hh + mat), fcol);
-    S.quad('white', sum(P, v3.mul(u, hw + mat + fr / 2), v3.mul(n, d)), v3.mul(u, fr / 2), v3.mul(up, hh + mat), fcol);
-    // mat (passe-partout) with a hint of bevel, then the artwork itself
-    S.quad('white', sum(P, v3.mul(n, d - .012)), v3.mul(u, hw + mat), v3.mul(up, hh + mat), { top: [.99, .985, .975, 1], bottom: [.93, .925, .915, 1] });
-    S.quad('white', sum(P, v3.mul(n, d - .011)), v3.mul(u, hw + .006), v3.mul(up, hh + .006), [.8, .79, .77, 1]);
-    S.quad(`art${i}`, sum(P, v3.mul(n, d - .009)), v3.mul(u, hw), v3.mul(up, hh), p.locked ? [.55, .55, .55, 1] : [1, 1, 1, 1], [0, 0, 1, 1], 'opaque', p.locked ? 0 : 1);
-    // wall label, to the right of the frame
-    const lp = sum(P, v3.mul(u, ow + .34), [0, -oh + .2, 0], v3.mul(n, .008));
-    S.quad('white', sum(lp, v3.mul(n, -.004)), v3.mul(u, .175), [0, .09, 0], [.85, .84, .82, 1]);
-    S.quad(`label${i}`, lp, v3.mul(u, .17), [0, .085, 0]);
-  });
-  return textures;
+function buildRound(S, lay, pieces) {
+  const { R } = lay, TAU = Math.PI * 2;
+  const segs = Math.max(72, Math.ceil(TAU * R / .4));
+  // floor (oak, with a dark inlay ring around the bench) and ceiling with a round skylight
+  S.disc('oak', [0, 0, 0], R + .05, segs, [.9, .88, .85, 1], 3.2);
+  flatRing(S, 'white', 1.8, .025, .003, segs, [.42, .33, .25, 1]);
+  flatRing(S, 'white', R - 1.25, .02, .003, segs, [.5, .4, .3, 1]);
+  S.disc('white', [0, H, 0], R + .05, segs, [.95, .945, .935, 1]);
+  S.disc('white', [0, H - .004, 0], Math.min(2.2, R * .32), segs, [1, 1, 1, 1]);
+  flatRing(S, 'white', Math.min(2.2, R * .32) + .05, .05, H - .006, segs, [.82, .82, .8, 1]);
+  flatRing(S, 'white', R - 2.05, .016, H - .01, segs, [.62, .6, .58, 1]);   // spotlight track
+  // curved plaster wall, lit a little more on the far side
+  const wall = phi => { const k = .95 + .05 * Math.cos(phi); return { top: [k, k, k * .995, 1], bottom: [k * .83, k * .82, k * .8, 1] }; };
+  cylinder(S, 'plaster', R, 0, H, 0, TAU, segs, wall, (i, s0, s1) => [s0 / 3, 0, s1 / 3, H / 3]);
+  // baseboard + soft shading where the wall meets floor and ceiling
+  cylinder(S, 'white', R - .012, 0, .1, 0, TAU, segs, [.9, .895, .885, 1]);
+  flatRing(S, 'white', R - .009, .004, .1, segs, [.78, .77, .76, 1]);
+  cylinder(S, 'ao', R - .004, 0, .9, 0, TAU, segs, [0, 0, 0, .13], undefined, 'blend');
+  cylinder(S, 'ao', R - .004, H - .6, H, 0, TAU, segs, [0, 0, 0, .06], () => [0, 1, 1, 0], 'blend');
+  // round bench in the middle
+  cylinder(S, 'white', .78, 0, .4, 0, TAU, 48, [.22, .205, .19, 1]);
+  cylinder(S, 'white', .8, .4, .46, 0, TAU, 48, [.36, .33, .3, 1]);
+  S.disc('white', [0, .46, 0], .8, 48, [.42, .39, .35, 1]);
+  S.disc('disc', [0, .004, 0], 1.25, 48, [0, 0, 0, .22], 0, 'blend');   // soft shadow under the bench
+  // a flat panel against the curved wall for each work
+  for (const s of lay.slots) {
+    const back = R + .15, hd = (back - s.D) / 2;
+    const c = onCircle(s.phi, s.D + hd, 1.7);
+    S.obox(c, s.u, up3, s.n, [s.pw, 1.7, hd], [.975, .97, .96]);
+    S.quad('white', sum(s.pos, [0, .05, 0], v3.mul(s.n, .012)), v3.mul(s.u, s.pw), [0, .05, 0], [.9, .895, .885, 1]);
+    S.quad('ao', sum(s.pos, [0, .4, 0], v3.mul(s.n, .004)), v3.mul(s.u, s.pw), [0, .4, 0], [0, 0, 0, .1], [0, 0, 1, 1], 'blend');
+  }
+  // entrance lettering follows the curve of the wall above the doorway
+  const a = 1.6 / R, strips = 16;
+  cylinder(S, 'title', R - .006, 1.85, 3.45, Math.PI - a, Math.PI + a, strips, [1, 1, 1, 1], i => [i / strips, 0, (i + 1) / strips, 1], 'blend');
+  hangPieces(S, lay.slots, pieces);
 }
 
 // ------------------------------------------------------------------ public entry
@@ -317,6 +442,10 @@ export async function openGallery3D(pieces, hooks = {}) {
     <div class="g3d-top">
       <button class="icon-btn icon-btn-glass" data-g="exit" aria-label="Leave the 3D gallery"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="g3d-title"><b>${escH(hooks.title || 'Your collection')}</b><span>${escH(hooks.subtitle || `${pieces.filter(p => !p.locked).length} work${pieces.filter(p => !p.locked).length === 1 ? '' : 's'} on view`)}</span></div>
+      <div class="g3d-seg g3d-roomseg" role="group" aria-label="Room">
+        <button data-g="room-hall" aria-label="Gallery hall"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9h3M14 9h3M7 15h3M14 15h3"/></svg></button>
+        <button data-g="room-round" aria-label="Round room"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.4v1.8M17.6 12h-1.8M12 17.6v-1.8M6.4 12h1.8"/><circle cx="12" cy="12" r="1.6"/></svg></button>
+      </div>
       <div class="g3d-seg" role="group" aria-label="How to move">
         <button data-g="mode-touch" aria-label="Touch controls"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/></svg></button>
         <button data-g="mode-motion" aria-label="Motion controls"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M3 9c-.8 1.9-.8 4.1 0 6M21 9c.8 1.9.8 4.1 0 6"/></svg></button>
@@ -333,7 +462,11 @@ export async function openGallery3D(pieces, hooks = {}) {
       <div class="g3d-intro-card">
         <div class="eyebrow">3D Gallery</div>
         <h2>${escH(hooks.introTitle || 'Step inside your collection')}</h2>
-        <p>Choose how you'd like to move around the room.</p>
+        <p>Pick a room, then choose how you'd like to move around it.</p>
+        <div class="g3d-rooms" role="group" aria-label="Room">
+          <button class="g3d-room" data-g="room-hall"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 9h3M14 9h3M7 15h3M14 15h3"/></svg><span><b>Gallery hall</b><small>A long white hall</small></span></button>
+          <button class="g3d-room" data-g="room-round"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.4v1.8M17.6 12h-1.8M12 17.6v-1.8M6.4 12h1.8"/><circle cx="12" cy="12" r="1.6"/></svg><span><b>Round room</b><small>Every work around you</small></span></button>
+        </div>
         <div class="g3d-choices">
           <button class="g3d-choice" data-g="pick-touch"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.3 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/></svg><b>Touch</b><span>Drag to look, use the pad to walk, tap a work to visit it</span></button>
           <button class="g3d-choice" data-g="pick-motion"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M3 9c-.8 1.9-.8 4.1 0 6M21 9c.8 1.9.8 4.1 0 6"/></svg><b>Move your phone</b><span>Look around by moving your phone. You walk forward on your own. Pause any time.</span></button>
@@ -351,7 +484,6 @@ export async function openGallery3D(pieces, hooks = {}) {
   const { gl } = G;
 
   // textures
-  const lay = layout(pieces.length);
   const srcs = { white: TEX.white(), plaster: TEX.plaster(), oak: TEX.oak(), pool: TEX.pool(), disc: TEX.disc(), shadow: TEX.shadow(), ao: TEX.ao(),
     title: wallTitleTexture(hooks) };
   await Promise.all(pieces.map(async (p, i) => {
@@ -364,22 +496,34 @@ export async function openGallery3D(pieces, hooks = {}) {
       { text: p.edition || '', font: '500 20px Inter, system-ui, sans-serif', lh: 30, color: '#9a8c7e', spacing: '2px' },
     ]);
   }));
-  const S = new Scene();
-  buildRoom(S, lay, pieces, srcs);
   const glTex = {};
   for (const [k, c] of Object.entries(srcs)) glTex[k] = uploadTexture(gl, c, k === 'oak' || k === 'plaster');
-  const draws = [];
-  for (const b of S.batches.values()) {
-    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.v), gl.STATIC_DRAW);
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(b.i), gl.STATIC_DRAW);
-    draws.push({ vb, ib, n: b.i.length, tex: glTex[b.tex], pass: b.pass, sheen: b.sheen });
+
+  // ---------------- room geometry (rebuilt when the visitor switches rooms; textures are shared)
+  let lay = null, roomKind = null, draws = [];
+  const cam = { pos: [0, EYE, 0], yaw: 0, pitch: -.02, q: [0, 0, 0, 1] };
+  function buildRoomDraws(kind) {
+    lay = kind === 'round' ? roundLayout(pieces.length) : hallLayout(pieces.length);
+    const S = new Scene();
+    (kind === 'round' ? buildRound : buildHall)(S, lay, pieces);
+    for (const d of draws) { gl.deleteBuffer(d.vb); gl.deleteBuffer(d.ib); }
+    draws = [];
+    for (const b of S.batches.values()) {
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.v), gl.STATIC_DRAW);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(b.i), gl.STATIC_DRAW);
+      draws.push({ vb, ib, n: b.i.length, tex: glTex[b.tex], pass: b.pass, sheen: b.sheen });
+    }
+    const order = { opaque: 0, blend: 1, add: 2 }; draws.sort((a, b) => order[a.pass] - order[b.pass]);
+    roomKind = kind;
+    cam.pos = lay.start.slice(); cam.yaw = 0; cam.pitch = -.02;
   }
-  const order = { opaque: 0, blend: 1, add: 2 }; draws.sort((a, b) => order[a.pass] - order[b.pass]);
+  let firstRoom = hooks.room;
+  try { firstRoom ||= localStorage.getItem(ROOM_KEY); } catch {}
+  buildRoomDraws(ROOMS.includes(firstRoom) ? firstRoom : 'hall');
   $('.g3d-loading').remove();
+  const clampXZ = (x, z) => lay.clamp(x, z);
 
   // ---------------- camera state
-  const bounds = { x0: -W / 2 + .55, x1: W / 2 - .55, z0: lay.zEnd + .7, z1: lay.z0 - .45 };
-  const cam = { pos: [0, EYE, lay.z0 - 1.2], yaw: 0, pitch: -.02, q: [0, 0, 0, 1] };
   let mode = 'touch', paused = false, running = true, raf = 0, last = performance.now(), visible = true;
   const input = { joy: null, keys: new Set(), lookDrag: null };
   let glide = null;               // { from, to, yawFrom, yawTo, t0, dur }
@@ -429,6 +573,18 @@ export async function openGallery3D(pieces, hooks = {}) {
   let hintT = 0;
   function hint(t, ms = 3200) { const h = $('.g3d-hint'); h.textContent = t; h.classList.toggle('on', !!t); clearTimeout(hintT); if (t) hintT = setTimeout(() => h.classList.remove('on'), ms); }
 
+  // ---------------- rooms
+  function paintRoom() { root.querySelectorAll('[data-g^="room-"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === `room-${roomKind}`)); root.dataset.room = roomKind; }
+  function setRoom(kind) {
+    if (!ROOMS.includes(kind) || kind === roomKind) return;
+    try { localStorage.setItem(ROOM_KEY, kind); } catch {}
+    buildRoomDraws(kind);
+    glide = null; plaqueSticky = 0; showPlaque(null);
+    if (mode === 'touch') setCamQ(); else { gotMotion = false; paused = false; paintPlay(); }   // motion: re-aim "forward" into the new room
+    paintRoom();
+    if (!$('.g3d-intro')) hint(kind === 'round' ? 'Round room · your collection all around you' : 'Gallery hall', 2000);
+  }
+
   // ---------------- picking
   function rayFrom(x, y) {
     const r = cv.getBoundingClientRect(), a = r.width / r.height, t = Math.tan(fov() / 2);
@@ -450,7 +606,7 @@ export async function openGallery3D(pieces, hooks = {}) {
     const w = p.world, a = cv.clientWidth / Math.max(1, cv.clientHeight), tv = Math.tan(fov() / 2), th = tv * a;
     const dist = clamp(Math.max((w.ow + .5) / th, (w.oh + .35) / tv) * 1.12, 1.8, 5.4);
     const to = v3.add(w.P, v3.mul(w.n, dist)); to[1] = EYE;
-    to[0] = clamp(to[0], bounds.x0, bounds.x1); to[2] = clamp(to[2], bounds.z0, bounds.z1);
+    [to[0], to[2]] = clampXZ(to[0], to[2]);
     const yawTo = Math.atan2(w.n[0], w.n[2]);
     startGlide(to, yawTo, -.02 + Math.atan2(w.P[1] - EYE, dist) * .7);
     if (mode === 'motion') { paused = true; paintPlay(); }
@@ -503,7 +659,7 @@ export async function openGallery3D(pieces, hooks = {}) {
     if (hit) return standIn(hit.p);
     if (dir[1] < -.05) {   // floor
       const t = -cam.pos[1] / dir[1], to = v3.add(cam.pos, v3.mul(dir, t)); to[1] = EYE;
-      to[0] = clamp(to[0], bounds.x0, bounds.x1); to[2] = clamp(to[2], bounds.z0, bounds.z1);
+      [to[0], to[2]] = clampXZ(to[0], to[2]);
       startGlide(to);
     }
   }
@@ -529,6 +685,7 @@ export async function openGallery3D(pieces, hooks = {}) {
     const b = e.target.closest('[data-g]'); if (!b) return;
     const g = b.dataset.g;
     if (g === 'exit') close();
+    if (g.startsWith('room-')) setRoom(g.slice(5));
     if (g === 'pick-touch' || g === 'pick-motion') { document.body.classList.remove('g3d-choosing'); $('.g3d-intro').classList.add('gone'); setTimeout(() => $('.g3d-intro')?.remove(), 400); await setMode(g === 'pick-motion' ? 'motion' : 'touch', true); }
     if (g === 'mode-touch' && mode !== 'touch') setMode('touch');
     if (g === 'mode-motion' && mode !== 'motion') setMode('motion');
@@ -547,7 +704,7 @@ export async function openGallery3D(pieces, hooks = {}) {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
   function collide(nx, nz) {
-    const x = clamp(nx, bounds.x0, bounds.x1), z = clamp(nz, bounds.z0, bounds.z1);
+    const [x, z] = clampXZ(nx, nz);
     return { x, z, blocked: Math.abs(x - nx) + Math.abs(z - nz) > 1e-4 };
   }
   function step(dt, now) {
@@ -634,6 +791,7 @@ export async function openGallery3D(pieces, hooks = {}) {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (closed) return; running = false; hooks.toast?.('The 3D view was interrupted. Open it again to continue.'); close(); });
 
   root.dataset.mode = 'touch';
+  paintRoom();
   requestAnimationFrame(() => root.classList.add('in'));
   raf = requestAnimationFrame(frame);
 
@@ -652,7 +810,8 @@ export async function openGallery3D(pieces, hooks = {}) {
     pause() { running = false; cancelAnimationFrame(raf); if (mode === 'motion') { paused = true; paintPlay(); } },
     resume() { if (closed || running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
     close,
-    get state() { return { mode, paused, pos: cam.pos.slice(), yaw: yawOf(cam.q), pieces: pieces.length }; },
+    setRoom,
+    get state() { return { mode, room: roomKind, paused, pos: cam.pos.slice(), yaw: yawOf(cam.q), pieces: pieces.length }; },
     _debug: { setMode, tap: onTap, standIn: i => standIn(pieces[i]), keys: input.keys, setDevice: q => { dev = q; gotMotion = true; } },
   };
 }
