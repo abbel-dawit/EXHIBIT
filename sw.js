@@ -26,11 +26,15 @@ self.addEventListener('activate', event => {
 
 // Network first (with a short timeout) for the app's own code, so every update reaches users
 // immediately however the site is hosted. Offline → the saved copy.
+// Only a page navigation may fall back to index.html. A script, style or data file that isn't saved
+// yet (a file added by an update) waits for the network instead: answering it with the HTML page
+// breaks the whole app (the browser refuses HTML as a JavaScript module).
 function networkFirst(req, cacheKey = req) {
+  const nav = req.mode === 'navigate';
   return new Promise(resolve => {
     let done = false;
-    const fallback = () => caches.match(cacheKey, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html'));
-    const timer = setTimeout(() => { if (!done) fallback().then(r => { if (r && !done) { done = true; resolve(r); } }); }, 2500);
+    const fallback = () => caches.match(cacheKey, { ignoreSearch: true }).then(hit => hit || (nav ? caches.match('./index.html') : null));
+    const timer = setTimeout(() => { if (!done) fallback().then(r => { if (r && !done) { done = true; resolve(r); } }); }, nav ? 2500 : 4000);
     fetch(req, { cache: 'no-cache' }).then(r => {
       if (r && r.ok) { const copy = r.clone(); caches.open(SHELL).then(c => c.put(cacheKey, copy)).catch(() => {}); }
       if (!done) { done = true; clearTimeout(timer); resolve(r); }
@@ -43,7 +47,7 @@ function staleWhileRevalidate(event, req, cacheName = SHELL) {
     const hit = await c.match(req, { ignoreSearch: req.mode !== 'navigate' }) || (req.mode === 'navigate' ? await c.match('./index.html') : null);
     const fresh = fetch(req, { cache: 'no-cache' }).then(r => { if (r && r.ok) c.put(req.mode === 'navigate' ? './index.html' : req, r.clone()).catch(() => {}); return r; });
     if (hit) { event.waitUntil(fresh.catch(() => {})); return hit; }
-    return fresh.catch(() => caches.match('./index.html'));
+    return fresh.catch(() => req.mode === 'navigate' ? caches.match('./index.html') : Response.error());
   });
 }
 // Deploys made by GitHub Actions stamp VERSION, and a new version swaps the whole app at once

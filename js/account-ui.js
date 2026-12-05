@@ -48,7 +48,7 @@ export function ensureAccount({ joinSecret = null, joinCode = null } = {}) {
           <button class="btn btn-ghost btn-lg btn-block" data-a="signin">${H.svgIcon('qr')}Sign in with QR code</button>
         </div>
         <ul class="auth-points">
-          <li><b>No password.</b> Your devices are your key.</li>
+          <li><b>Your devices are your key.</b> A password and face recognition only come in when you sign out.</li>
           <li><b>Private.</b> Everything is encrypted on your phone before it syncs.</li>
           <li><b>Free.</b> No email, no card, nothing to pay.</li>
         </ul>`);
@@ -290,6 +290,7 @@ export function openAccount({ showLink = false } = {}) {
 
     <div class="acct-actions">
       <button class="btn btn-ghost btn-block" data-acct="backup">${H.svgIcon('save')}Back up my posters</button>
+      ${H.canInstall?.() ? `<button class="btn btn-ghost btn-block" data-acct="install">${H.svgIcon('download')}Install EXHIBIT on this device</button>` : ''}
       <button class="btn btn-ghost btn-block" data-acct="signout">${LOCKI}Sign out and lock this device</button>
       <button class="link-btn danger" data-acct="delete">Delete my account from all devices</button>
     </div>
@@ -331,6 +332,7 @@ export function openAccount({ showLink = false } = {}) {
       }
       if (a === 'backup') H.openBackup();
       if (a === 'signout') openSignOut();
+      if (a === 'install') { H.closeSheet(); setTimeout(() => H.installApp(), 280); }
       if (a === 'delete') {
         if (!confirm('Delete your EXHIBIT account from all devices? Every signed-in device will be signed out and its posters removed. Download a backup first if you want to keep them.')) return;
         H.closeSheet(); await acct.deleteEverywhere(); location.reload();

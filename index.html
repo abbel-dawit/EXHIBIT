@@ -299,6 +299,29 @@ window.EXHIBIT_VENDOR = { local: false,
 </div>
 
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="js/app.js"></script>
+<script>
+/* Self-repair: if the app's code fails to load (an outdated offline copy, a half-finished update),
+   clear the saved copies once and reload from the network, instead of leaving a dead Launch button. */
+(function () {
+  var KEY = 'ex-repaired', t0 = Date.now();
+  function repair() {
+    try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch (e) {}
+    var go = function () { location.replace(location.pathname + '?fresh=' + Date.now() + location.hash); };
+    var jobs = [];
+    try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('gh-shell') === 0; }).map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+    try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+    Promise.all(jobs).then(go, go); setTimeout(go, 2500);
+  }
+  window.__exRepair = repair;
+  // a module that fails to load (or a module it imports) reports here
+  window.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && !window.__exReady) repair(); }, true);
+  // Launch tapped but the app never got going
+  document.addEventListener('click', function (e) {
+    if (!window.__exReady && e.target.closest && e.target.closest('#launch') && Date.now() - t0 > 6000) repair();
+  }, true);
+  window.addEventListener('load', function () { setTimeout(function () { try { if (window.__exReady) sessionStorage.removeItem(KEY); } catch (e) {} }, 4000); });
+})();
+</script>
+<script type="module" src="js/app.js" onerror="window.__exRepair && window.__exRepair()"></script>
 </body>
 </html>

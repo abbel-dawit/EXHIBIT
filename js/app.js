@@ -38,6 +38,7 @@ const targetKeyOf = e => `${e.key}|${e.files?.image || ''}`;
 function svgIcon(name) {
   const p = {
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M5 19h14"/>',
     unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
     ar: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/>',
     qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
@@ -115,6 +116,7 @@ async function runSplash({ landing = true } = {}) {
   const guard = (p, ms = 8000) => Promise.race([p, sleep(ms)]);   // never hang (offline, slow network)
   const prep = (async () => {
     await guard((async () => {
+      await resetDone;   // one-time fresh start finishes before storage is opened
       state.gallery = await loadGallery();
       state.collection = await listCollection();
     })().catch(() => {}));
@@ -128,6 +130,7 @@ async function runSplash({ landing = true } = {}) {
     await new Promise(resolve => {
       const go = () => { try { navigator.vibrate?.(10); } catch {} resolve(); };
       $('#launch').addEventListener('click', go, { once: true });
+      window.__exReady = true;   // tells the self-repair script in index.html that the app loaded
       setTimeout(() => $('#launch')?.focus({ preventScroll: true }), 900);
     });
     land.classList.add('leaving');
@@ -1075,10 +1078,24 @@ function closeAR(fromPop = false) {
 // ================================================================ install banner
 let deferredInstall = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; updateInstallBanner(); });
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isSamsung = /SamsungBrowser/i.test(navigator.userAgent);
+addEventListener('appinstalled', () => { deferredInstall = null; updateInstallBanner(); toast('EXHIBIT is on your home screen ✦'); });
+/** Android: how to add the app when the browser doesn't offer its own install prompt. */
+const androidInstallHelp = () => isSamsung
+  ? '<b>Add EXHIBIT to your home screen:</b> tap the menu <b>≡</b> at the bottom, then <b>Add page to</b> → <b>Home screen</b>.'
+  : '<b>Install EXHIBIT:</b> tap the browser menu <b>⋮</b>, then <b>Add to Home screen</b> or <b>Install app</b>.';
+/** Show the browser's install prompt, or the steps to add it by hand. Used by the banner and the account page. */
+async function installApp() {
+  if (deferredInstall) { deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); deferredInstall = null; updateInstallBanner(); return; }
+  const steps = isIOS ? 'Tap the <b>Share</b> button, then <b>Add to Home Screen</b>.' : isSamsung ? 'Tap the menu <b>≡</b> at the bottom, then <b>Add page to</b> → <b>Home screen</b>.' : 'Open the browser menu <b>⋮</b> and choose <b>Install app</b> or <b>Add to Home screen</b>.';
+  openSheet(`<div class="create-head"><div class="eyebrow">Install</div><h2 id="sheet-title">Add EXHIBIT to your home screen</h2><p>${steps}</p><p class="help">It then opens full screen like an app, works offline and updates itself.</p></div>`);
+}
 function updateInstallBanner() {
   const b = $('#install-banner'), btn = $('#install-btn'), txt = $('#install-text');
-  if (isStandalone() || !state.collection.length || localStorage.getItem('ex-dismiss-install')) { b.hidden = true; return; }
-  if (deferredInstall) { b.hidden = false; btn.hidden = false; }
+  if (isStandalone() || localStorage.getItem('ex-dismiss-install')) { b.hidden = true; return; }
+  if (deferredInstall) { b.hidden = false; btn.hidden = false; txt.innerHTML = '<b>Install EXHIBIT</b> for one-tap access, full screen and offline viewing.'; }
+  else if (isAndroid) { b.hidden = false; btn.hidden = true; txt.innerHTML = androidInstallHelp(); }
   else if (isIOS) { b.hidden = false; btn.hidden = true; txt.innerHTML = '<b>Add EXHIBIT to your home screen:</b> tap the Share button, then “Add to Home Screen”. Then use <b>Unlock → Restore</b> with a backup to bring your posters into the app.'; }
   else b.hidden = true;
 }
@@ -1088,7 +1105,7 @@ document.addEventListener('click', e => {
   try { localStorage.setItem(`ex-dismiss-${which}`, String(which === 'backup' ? Math.max(0, ...state.collection.map(c => c.unlockedAt || 0)) : Date.now())); } catch {}
   const b = x.closest('.banner'); b.classList.add('gone'); setTimeout(() => { b.hidden = true; b.classList.remove('gone'); }, 250);
 });
-$('#install-btn').addEventListener('click', async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice.catch(() => {}); deferredInstall = null; updateInstallBanner(); });
+$('#install-btn').addEventListener('click', () => installApp());
 
 // ================================================================ auto-updates (service worker)
 let pendingReload = false;
@@ -1206,7 +1223,7 @@ function paintAvatar() {
 }
 let pendingUnlock = null, pendingNfc = null, pendingJoin = null;
 (async function boot() {
-  await resetDone;
+  try { if (/[?&]fresh=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); } catch {}
   pendingJoin = takeJoinFromURL();
   pendingNfc = takeNfcFromURL();
   pendingUnlock = takeUnlockFromURL();
@@ -1220,7 +1237,7 @@ let pendingUnlock = null, pendingNfc = null, pendingJoin = null;
   fetch('version.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(v => { if (v?.version) $('#foot-version').textContent = `v${v.version}`; }).catch(() => {});
   await runSplash({ landing: !pendingUnlock && !pendingNfc && !pendingJoin });
   // accounts: everyone signs up, or signs in by scanning a QR code from another device
-  initAccountUI({ toast, esc, svgIcon, openSheet, closeSheet, loadQR, loadScanner, openLegal, openBackup: () => openBackup(),
+  initAccountUI({ toast, esc, svgIcon, openSheet, closeSheet, loadQR, loadScanner, openLegal, openBackup: () => openBackup(), installApp: () => installApp(), canInstall: () => !isStandalone(),
     stats: () => ({ posters: state.collection.length, liked: (JSON.parse(localStorage.getItem('ex-favs') || '[]')).length }) });
   acct.on('profile', paintAvatar);
   acct.on('collection', async ({ added }) => { await renderCollection(); toast(`✦ ${added} poster${added === 1 ? '' : 's'} synced from your account`); });
